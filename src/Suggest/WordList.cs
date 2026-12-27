@@ -15,6 +15,7 @@ namespace KeyboardMelayang.Suggest
         public readonly List<string> TermKeys = new List<string>();     // sama, huruf kecil
 
         readonly Dictionary<string, int> known = new Dictionary<string, int>();
+        HashSet<string> hidden;                                         // dikenal, tetapi tidak pernah ditawarkan
         readonly HashSet<string> termSet = new HashSet<string>();
         readonly Dictionary<string, Dimension> dimensionWords = new Dictionary<string, Dimension>();
         readonly Dictionary<string, string> pairs = new Dictionary<string, string>();   // diurai saat dibutuhkan saja
@@ -24,7 +25,7 @@ namespace KeyboardMelayang.Suggest
         public static WordList FromResources()
         {
             WordList w = new WordList();
-            HashSet<string> hidden = new HashSet<string>(ReadResource("hidden.txt"));
+            w.hidden = new HashSet<string>(ReadResource("hidden.txt"));
             foreach (string term in ReadResource("terms.txt"))
             {
                 w.Terms.Add(term); w.TermKeys.Add(term.ToLowerInvariant()); w.termSet.Add(term.ToLowerInvariant());
@@ -34,8 +35,8 @@ namespace KeyboardMelayang.Suggest
                 string[] p = line.Split(' ');
                 for (int i = 1; i < p.Length; i++) w.dimensionWords[p[i]] = p[0] == "pasti" ? Dimension.Certain : Dimension.Possible;
             }
-            w.AddWords("words.txt", hidden);
-            w.AddWords("words-en.txt", hidden);
+            w.AddWords("words.txt");
+            w.AddWords("words-en.txt");
             w.AddPairs("pairs.txt");
             w.AddPairs("command-pairs.txt");
             return w;
@@ -51,7 +52,7 @@ namespace KeyboardMelayang.Suggest
             }
         }
 
-        void AddWords(string resource, HashSet<string> hidden)          // "65 saya kamu ..."
+        void AddWords(string resource)          // "65 saya kamu ..."
         {
             foreach (string line in ReadResource(resource))
             {
@@ -60,7 +61,7 @@ namespace KeyboardMelayang.Suggest
                 for (int i = 1; i < p.Length; i++)
                 {
                     known[p[i]] = frequency;
-                    if (hidden.Contains(p[i])) continue;                // dikenal, tetapi tidak pernah ditawarkan
+                    if (hidden.Contains(p[i])) continue;
                     Words.Add(p[i]); Frequencies.Add(frequency);
                 }
             }
@@ -84,13 +85,17 @@ namespace KeyboardMelayang.Suggest
         public int FrequencyOf(string word) { return Counter.Get(known, word); }
         public bool IsWord(string word) { return known.ContainsKey(word); }
         public bool HasPairs(string word) { return pairs.ContainsKey(word); }
+        public bool IsHidden(string word) { return hidden.Contains(word); }
         public bool Contains(string word) { return known.ContainsKey(word) || termSet.Contains(word); }
 
         /// <summary>Seberapa wajar kata ini berdampingan dengan "3D".</summary>
         public Dimension DimensionOf(string word) { Dimension d; return dimensionWords.TryGetValue(word, out d) ? d : Dimension.None; }
 
         /// <summary>Skor "word" sesudah "previous" (log10 peluang x 10 + 90), atau 0 kalau pasangan itu tidak ada.</summary>
-        public int PairScore(string previous, string word)
+        public int PairScore(string previous, string word) { return Counter.Get(PairsAfter(previous), word); }
+
+        /// <summary>Semua kata yang lazim sesudah "previous" beserta skornya.</summary>
+        public Dictionary<string, int> PairsAfter(string previous)
         {
             if (previous != pairWord)
             {
@@ -101,7 +106,7 @@ namespace KeyboardMelayang.Suggest
                     foreach (string t in raw.Split(' '))
                         if (int.TryParse(t, out number)) score = number; else pairScores[t] = score;
             }
-            return Counter.Get(pairScores, word);
+            return pairScores;
         }
     }
 

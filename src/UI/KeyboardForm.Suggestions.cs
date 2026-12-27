@@ -21,6 +21,7 @@ namespace KeyboardMelayang.UI
         readonly TextBuffer typed = new TextBuffer();
         Suggestions found = new Suggestions();
         string numberPhrase;                                    // "3D design" kalau sedang ditawarkan
+        string nextDismissed = "";                              // sesudah kata ini, tebakan kata berikutnya ditutup
         string dismissed = "";                                  // kata yang sarannya ditutup atau baru diterima
         bool guessQueued, inPassword, inTerminal, correctionRequested;
         DateTime focusCheckedAt = DateTime.MinValue;
@@ -39,7 +40,8 @@ namespace KeyboardMelayang.UI
             return s;
         }
 
-        bool Guessing { get { return settings.Suggest && keyHook.Active && (settings.Correct || BrokenLetters() != ""); } }
+        bool ReadsTyping { get { return settings.Suggest && (settings.Correct || settings.Next || BrokenLetters() != ""); } }
+        bool Guessing { get { return keyHook.Active && ReadsTyping; } }
 
         // Kosakatanya sudah dimuat saat ini dipanggil, jadi thread ini hanya membaca.
         void PrepareCorrectionInBackground()
@@ -110,7 +112,8 @@ namespace KeyboardMelayang.UI
             if (vk == VKey.Tab && !found.Weak) { swallowed.Add(vk); Post(delegate { Accept(0); }); return true; }
             if (vk != VKey.Escape) return false;
             bool strong = !found.Weak;
-            dismissed = typed.Word; HidePopup();
+            if (found.IsNext) nextDismissed = typed.Word; else dismissed = typed.Word;
+            HidePopup();
             return strong;
         }
 
@@ -164,6 +167,8 @@ namespace KeyboardMelayang.UI
             {
                 bool known = suggester.IsKnown(word);
                 if (known && word.IndexOfAny(broken.ToCharArray()) >= 0) { suggester.Learning.Add(context, word); return; }
+                // Menebak kata berikutnya perlu tahu urutan semua kata, bukan hanya yang mengandung huruf rusak.
+                if (known && settings.Next) { suggester.Learning.Add(context, word); return; }
                 if (known && !suggester.IsCommon(word)) return;
                 bool hasAlternative = suggester.Find(word, broken, false, context).Items.Count > 0;
                 if (known && hasAlternative) suggester.Learning.Add(context, word);     // sering tertukar: "kamu" / "kamus"
@@ -231,11 +236,27 @@ namespace KeyboardMelayang.UI
 
         void Guess()
         {
-            found = new Suggestions();
+            found = new Suggestions(); numberPhrase = null;
             typed.FindWord();
             string word = typed.Word;
             if (word != dismissed) dismissed = "";
-            if (word == "" || dismissed != "" || inPassword || !Guessing) return;
+            if (word != nextDismissed) nextDismissed = "";
+            if (word == "" || inPassword || !Guessing) return;
+            if (dismissed == "") GuessWord(word);               // memperbaiki kata yang baru diketik selalu didahulukan
+            if (found.Items.Count == 0 && nextDismissed == "" && settings.Next && !inTerminal && typed.AwaitsNextWord) GuessNextWord();
+        }
+
+        // "terima " -> "kasih"
+        void GuessNextWord()
+        {
+            Suggestions next = suggester.Next(typed.NextContext);
+            if (next.Items.Count == 0) return;                  // found.More tetap bisa diminta
+            found = next;
+            if (KeyEvents.IsCapsOn) for (int i = 0; i < next.Items.Count; i++) next.Items[i] = next.Items[i].ToUpperInvariant();
+        }
+
+        void GuessWord(string word)
+        {
             bool allCaps = word.Length > 1 && word == word.ToUpperInvariant();
             string context = inTerminal && typed.AtCommandStart ? Suggester.CommandStart : typed.Context;
             found = suggester.Find(word.ToLowerInvariant(), BrokenLetters(), allCaps, context);
@@ -353,8 +374,13 @@ namespace KeyboardMelayang.UI
         {
             if (index >= found.Items.Count || typed.Word == "") return;
             string word = found.Items[index];
-            if (word == numberPhrase) typed.IncludeNumberBefore();
-            Replacement r = typed.ReplaceWord(word);
+            Replacement r;
+            if (found.IsNext) { LearnFinishedWord(); r = typed.AppendWord(word); }
+            else
+            {
+                if (word == numberPhrase) typed.IncludeNumberBefore();
+                r = typed.ReplaceWord(word);
+            }
             // Di ujung ketikan, katanya dicatat nanti saat selesai (LearnFinishedWord). Perbaikan kata lama dicatat sekarang.
             if (!r.AtTypingEnd) suggester.Learning.Add(r.Context, word);
             typed.FindWord();

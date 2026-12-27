@@ -134,6 +134,9 @@ namespace KeyboardMelayang.Suggest
         /// <summary>Word sudah selesai ditulis: diikuti spasi atau tanda baca, atau dibaca dari aplikasi, bukan sedang diketik.</summary>
         public bool WordIsFinished { get { return Tail != "" || wordStart < seeded; } }
 
+        /// <summary>Baru saja mengetik spasi sesudah Word di ujung teks, jadi kata berikutnya bisa ditebak.</summary>
+        public bool AwaitsNextWord { get { return Word != "" && Tail == " " && !selected && position == text.Length && position > seeded; } }
+
         /// <summary>Word adalah perintahnya sendiri: di awal baris, sesudah prompt ("$ cd"), atau sesudah tanda seperti "&&" dan "|".</summary>
         public bool AtCommandStart
         {
@@ -146,6 +149,9 @@ namespace KeyboardMelayang.Suggest
 
         /// <summary>Konteks untuk Word: maksimal dua kata sebelumnya.</summary>
         public string Context { get { return ContextAt(wordStart); } }
+
+        /// <summary>Konteks untuk kata sesudah kursor.</summary>
+        public string NextContext { get { return ContextAt(position); } }
 
         // Tidak melintasi akhir kalimat, angka, atau simbol.
         string ContextAt(int end)
@@ -174,6 +180,15 @@ namespace KeyboardMelayang.Suggest
             word = text.Substring(a, b - a).ToLowerInvariant();
             context = ContextAt(a);
             return true;
+        }
+
+        /// <summary>Tambahkan kata berikutnya di posisi kursor.</summary>
+        public Replacement AppendWord(string word)
+        {
+            Replacement r = new Replacement();
+            r.Insert = word; r.AtTypingEnd = true; r.Context = NextContext;
+            foreach (char c in word) Insert(c);
+            return r;
         }
 
         /// <summary>Ganti Word dengan kata lain. Mengembalikan langkah yang harus dilakukan di aplikasi.</summary>

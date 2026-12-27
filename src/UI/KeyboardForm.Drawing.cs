@@ -72,13 +72,21 @@ namespace KeyboardMelayang.UI
         void LayOutButtons(float bar, float right)
         {
             BuildButtons();
+            float total = 0;
+            foreach (BarButton b in buttons) total += ButtonWidth(b, bar);
+            float scale = Math.Min(1, right / total);           // rapatkan kalau tidak muat
             foreach (BarButton b in buttons)
             {
-                int n = b.Text.Length;
-                float w = n == 1 ? bar * 1.1f : n <= 6 ? bar * 2.3f : bar * (0.7f + 0.28f * n);
+                float w = ButtonWidth(b, bar) * scale;
                 right -= w;
                 b.Bounds = Theme.Inset(new RectangleF(right, 0, w, bar), 2.5f);
             }
+        }
+
+        static float ButtonWidth(BarButton b, float bar)
+        {
+            int n = b.Text.Length;
+            return n == 1 ? bar * 1.1f : n <= 6 ? bar * 2.3f : bar * (0.7f + 0.28f * n);
         }
 
         // ---------- gambar ----------

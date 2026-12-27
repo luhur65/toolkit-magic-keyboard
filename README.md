@@ -7,6 +7,7 @@ On-screen keyboard untuk Windows, dibuat untuk keyboard fisik yang sebagian tomb
 - **Tombol pengganti**: tombol rusak dipindah ke tombol lain, misalnya F8 = S dan F9 = D. Shift dan Ctrl tetap berlaku.
 - **Saran kata**: "aya" → **saya**, "sumber aya" → **daya**, "kill" → **skill**, "asset 3" → **asset 3D**. Muncul di dekat teks.
 - **Koreksi salah ketik**: "sayq" → **saya**, "tidka" → **tidak**. Ditawarkan setelah spasi, lewat Ctrl+1.
+- **Tebak kata berikutnya**: "terima" + spasi → **kasih**. Makin sering dipakai, makin mengikuti kebiasaan Anda.
 - **Tahan + huruf**: tahan Alt kanan (atau CapsLock) lalu tekan tombol sehat di dekat tombol yang rusak. Untuk yang tombol rusaknya banyak.
 - **Cek tombol**: tekan semua tombol dua kali, yang tidak merespons langsung ditandai.
 - **Kamus pribadi**: nama, istilah, dan singkatan seperti `tks = terima kasih`.
@@ -38,7 +39,7 @@ Program ini membaca ketikan supaya bisa menebak kata, jadi inilah batasnya:
 
 - Tidak ada yang dikirim ke internet. Satu-satunya pengecualian adalah tombol **KBBI**, yang membuka satu kata di browser saat diklik.
 - Teks di sekitar kursor hanya ada di memori, paling banyak 200 huruf.
-- Yang disimpan hanya hitungan kata yang sudah dikenal program, bersama paling banyak dua kata sebelumnya. Bisa dimatikan (**Belajar**) atau dihapus (**Hapus data**) di menu **Atur**.
+- Yang disimpan hanya hitungan kata yang sudah dikenal program, bersama paling banyak dua kata sebelumnya. Selama **Tebak** aktif, semua kata yang dikenal dihitung; kalau mati, hanya yang berhubungan dengan huruf rusak. Bisa dimatikan (**Belajar**) atau dihapus (**Hapus data**) di menu **Atur**.
 - Kolom password yang dikenali Windows dilewati. Tidak semua aplikasi melaporkannya, jadi matikan **Saran** saat mengetik password penting.
 
 File milik pengguna, semuanya di `%APPDATA%`:

@@ -38,12 +38,14 @@ tools/                pembuat data, penentu compiler, tanda tangan
 
 ## Algoritma saran
 
-Ada dua mesin, dijalankan berurutan:
+Ada tiga mesin, dijalankan berurutan. Yang berikutnya hanya jalan kalau yang sebelumnya kosong:
 
 1. **Huruf rusak** (`Suggester.Find`). Mencari kata yang menjadi seperti yang diketik kalau huruf rusaknya dibuang (*subsequence matching*). Urutannya memakai model n-gram: frekuensi kata, kata sebelumnya, lalu kebiasaan pengguna.
 2. **Salah ketik biasa** (`Suggester.Correct`). Hanya kalau mesin pertama kosong dan katanya tidak dikenal. `TypoIndex` mencari kandidat dengan cara SymSpell, `EditDistance` memastikan jaraknya satu, lalu skor kata dikurangi menurut jenis kesalahannya: tertukar dan dobel paling lazim, tombol yang berjauhan paling jarang.
 
-Hasil mesin kedua tidak pernah memakai Tab, karena kata yang tidak dikenal bisa saja nama orang.
+3. **Kata berikutnya** (`Suggester.Next`). Sesudah spasi, mencari kata yang paling mungkin menyusul dengan model n-gram yang sama: pasangan kata bawaan, lalu kebiasaan pengguna. Kata yang tidak ada di data bawaan baru ditawarkan sesudah dipakai tiga kali.
+
+Hasil mesin kedua dan ketiga tidak pernah memakai Tab. Kata yang tidak dikenal bisa saja nama orang, dan Tab sesudah spasi biasanya untuk pindah kolom.
 
 ## Aturan yang perlu dijaga
 
