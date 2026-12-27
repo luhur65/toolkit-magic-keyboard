@@ -1,5 +1,13 @@
 # Riwayat perubahan
 
+## 14.2.0 - 2026-12-27
+
+### Ditambahkan
+- Konteks perintah terminal: "git a" menjadi "git add", "docker compose own" menjadi "docker compose down".
+
+### Diperbaiki
+- GitHub Actions berjalan di cabang `master`.
+
 ## 14.1.0 - 2026-12-27
 
 ### Ditambahkan

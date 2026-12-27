@@ -36,12 +36,19 @@ namespace KeyboardMelayang.Suggest
             }
             w.AddWords("words.txt", hidden);
             w.AddWords("words-en.txt", hidden);
-            foreach (string line in ReadResource("pairs.txt"))          // "sumber 89 daya 82 jenis ..."
+            w.AddPairs("pairs.txt");
+            w.AddPairs("command-pairs.txt");
+            return w;
+        }
+
+        void AddPairs(string resource)                                  // "sumber 89 daya 82 jenis ..."
+        {
+            foreach (string line in ReadResource(resource))
             {
                 int space = line.IndexOf(' ');
-                w.pairs[line.Substring(0, space)] = line.Substring(space + 1);
+                string first = line.Substring(0, space), rest = line.Substring(space + 1), earlier;
+                pairs[first] = pairs.TryGetValue(first, out earlier) ? earlier + " " + rest : rest;
             }
-            return w;
         }
 
         void AddWords(string resource, HashSet<string> hidden)          // "65 saya kamu ..."
@@ -76,6 +83,7 @@ namespace KeyboardMelayang.Suggest
         /// <summary>Frekuensi kata, atau 0 kalau tidak ada di kosakata.</summary>
         public int FrequencyOf(string word) { return Counter.Get(known, word); }
         public bool IsWord(string word) { return known.ContainsKey(word); }
+        public bool HasPairs(string word) { return pairs.ContainsKey(word); }
         public bool Contains(string word) { return known.ContainsKey(word) || termSet.Contains(word); }
 
         /// <summary>Seberapa wajar kata ini berdampingan dengan "3D".</summary>

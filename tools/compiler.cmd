@@ -7,5 +7,5 @@ if not exist "%CSC%" (
   exit /b 1
 )
 set "REFERENCES=/r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Accessibility.dll"
-set "DATA=/resource:data\words.txt,words.txt /resource:data\words-en.txt,words-en.txt /resource:data\terms.txt,terms.txt /resource:data\pairs.txt,pairs.txt /resource:data\hidden.txt,hidden.txt /resource:data\dimension-words.txt,dimension-words.txt"
+set "DATA=/resource:data\words.txt,words.txt /resource:data\words-en.txt,words-en.txt /resource:data\terms.txt,terms.txt /resource:data\pairs.txt,pairs.txt /resource:data\hidden.txt,hidden.txt /resource:data\dimension-words.txt,dimension-words.txt /resource:data\command-pairs.txt,command-pairs.txt"
 exit /b 0

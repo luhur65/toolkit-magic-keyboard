@@ -78,6 +78,13 @@ namespace KeyboardMelayang.Tests
             Check(s, "sd", "sumber", "aya daya");
             Check(s, "sd", "basis", "ata data");
             Check(s, "sd", "", "ata atas");
+            Check(s, "sd", "git", "a add");
+            Check(s, "sd", "git", "tatu status");
+            Check(s, "sd", "push origin", "mater master");
+            Check(s, "sd", "", "mater master");
+            Check(s, "sd", "docker compose", "own down");
+            Check(s, "sd", "npm run", "ev dev");
+            Equal("a tanpa konteks", 0, s.Find("a", "sd", false, "").Items.Count);
         }
 
         static void HandlesTerms()
