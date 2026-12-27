@@ -1,8 +1,12 @@
 # Riwayat perubahan
 
-## Belum dirilis
+## 14.6.0 - 2026-12-28
+
+### Ditambahkan
+- Tebak kata berikutnya: "terima" lalu spasi menawarkan "kasih". Hanya muncul kalau cukup yakin, diterima dengan Ctrl+1 sampai Ctrl+3, dan bisa dimatikan lewat tombol Tebak di menu Atur.
 
 ### Diubah
+- Selama Tebak aktif, Belajar mencatat hitungan semua kata yang dikenal, bukan hanya yang mengandung huruf rusak. Tetap hanya di komputer sendiri.
 - `sign.cmd` digabung ke `build.cmd`: `.exe` langsung ditandatangani sesudah dibuat.
 
 ## 14.5.0 - 2026-12-27

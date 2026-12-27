@@ -29,6 +29,7 @@ namespace KeyboardMelayang.Tests
                 Run("Huruf ganda yang hilang", FindsDoubleLetters);
                 Run("Jarak Damerau-Levenshtein", MeasuresDistance);
                 Run("Koreksi salah ketik", CorrectsTypos);
+                Run("Tebak kata berikutnya", PredictsNextWord);
                 Run("Belajar", Learns);
                 Run("Kamus pribadi", ReadsPersonalDictionary);
                 Run("Penyangga teks", TracksText);
@@ -182,6 +183,36 @@ namespace KeyboardMelayang.Tests
             b = Typed("versi 1.3 design"); b.FindWord(); Equal("1.3 bukan 3", null, b.NumberBefore);
         }
 
+        static void PredictsNextWord()
+        {
+            string file = NewFile();
+            Suggester s = new Suggester(new PersonalDictionary(NewFile()), file);
+            foreach (string c in new string[] { "terima kasih", "tanggung jawab", "rumah sakit", "amerika serikat", "sumber daya" })
+                Equal(c, c.Split(' ')[1], First(s.Next(c.Split(' ')[0])));
+            Suggestions r = s.Next("terima");
+            Equal("tidak lewat Tab", true, r.Weak); Equal("ditandai kata berikutnya", true, r.IsNext); Equal("paling banyak tiga", true, r.Items.Count <= 3);
+            Equal("tidak yakin", 0, s.Next("dan").Items.Count); Equal("tanpa konteks", 0, s.Next("").Items.Count); Equal("kata asing", 0, s.Next("zzqx").Items.Count);
+
+            for (int i = 0; i < 2; i++) s.Learning.Add("makan", "bubur");
+            Equal("dua kali belum kebiasaan", false, s.Next("makan").Items.Contains("bubur"));
+            for (int i = 0; i < 3; i++) s.Learning.Add("makan", "bubur");
+            Equal("kebiasaan", "bubur", First(s.Next("makan")));
+            for (int i = 0; i < 5; i++) s.Learning.Add("makan", "porno");
+            Equal("kata tersembunyi", false, s.Next("makan").Items.Contains("porno"));
+            s.Learning.Save();
+            Equal("diingat", "bubur", First(new Suggester(s.Personal, file).Next("makan")));
+            s.Personal.Add("Sudirman");
+            for (int i = 0; i < 5; i++) s.Learning.Add("jalan", "sudirman");
+            Equal("penulisan kamus pribadi", "Sudirman", First(s.Next("jalan")));
+
+            TextBuffer b = Typed("ucapkan terima"); b.FindWord(); Equal("belum spasi", false, b.AwaitsNextWord);
+            b = Typed("ucapkan terima "); b.FindWord(); Equal("sesudah spasi", true, b.AwaitsNextWord); Equal("konteks berikutnya", "ucapkan terima", b.NextContext);
+            Replacement p = b.AppendWord("kasih");
+            Equal("yang diketik", "kasih", p.Insert); Equal("tidak menghapus", 0, p.Backspaces + p.MoveRight); Equal("hasilnya", "ucapkan terima kasih", b.Content);
+            b = Typed("selesai. "); b.FindWord(); Equal("sesudah titik", false, b.AwaitsNextWord);
+            b = new TextBuffer(); b.Seed("ucapkan terima ", "", false); b.FindWord(); Equal("hanya diklik", false, b.AwaitsNextWord);
+        }
+
         static void Learns()
         {
             PersonalDictionary personal = new PersonalDictionary(NewFile());
@@ -278,13 +309,13 @@ namespace KeyboardMelayang.Tests
             Predicate<string> anyId = delegate(string id) { return id != "palsu"; };
             UserSettings a = new UserSettings(), b = new UserSettings();
             a.Location = new Point(10, 20); a.FullSize = new Size(720, 288); a.MiniSize = new Size(324, 93); a.Mini = true; a.Auto = false;
-            a.Corner = 2; a.OpacityPercent = 80; a.Hold = HoldKey.CapsLock; a.HoldChosenByUser = true; a.Learning = false; a.Correct = false; a.Marks["s"] = 0x77;
+            a.Corner = 2; a.OpacityPercent = 80; a.Hold = HoldKey.CapsLock; a.HoldChosenByUser = true; a.Learning = false; a.Correct = false; a.Next = false; a.Marks["s"] = 0x77;
             string file = NewFile();
             Equal("belum ada file", false, b.Load(file, anyId));
             a.Save(file);
             Equal("terbaca", true, b.Load(file, anyId));
             Equal("posisi", a.Location, b.Location); Equal("mini", true, b.Mini); Equal("auto", false, b.Auto); Equal("sudut", 2, b.Corner);
-            Equal("transparansi", 80, b.OpacityPercent); Equal("tahan", HoldKey.CapsLock, b.Hold); Equal("belajar", false, b.Learning); Equal("koreksi", false, b.Correct); Equal("tanda", 0x77, b.Marks["s"]);
+            Equal("transparansi", 80, b.OpacityPercent); Equal("tahan", HoldKey.CapsLock, b.Hold); Equal("belajar", false, b.Learning); Equal("koreksi", false, b.Correct); Equal("tebak", false, b.Next); Equal("tanda", 0x77, b.Marks["s"]);
             b.ReadLine("mark\tpalsu\t1", anyId); b.ReadLine("rusak", anyId); b.ReadLine("corner\tabc\t0", anyId);
             Equal("baris rusak diabaikan", 1, b.Marks.Count); Equal("sudut tetap", 2, b.Corner);
         }

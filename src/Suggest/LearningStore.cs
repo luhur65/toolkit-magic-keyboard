@@ -11,7 +11,7 @@ namespace KeyboardMelayang.Suggest
     /// </summary>
     class LearningStore
     {
-        const int MaxEntries = 8000;
+        const int MaxEntries = 20000;
 
         public bool Enabled = true;
         readonly string path;
@@ -39,12 +39,27 @@ namespace KeyboardMelayang.Suggest
         /// <summary>Geser peluang dasar p menurut kebiasaan pengguna.</summary>
         public double AdjustWord(double p, string word) { return (500 * p + Counter.Get(words, word)) / (500 + total); }
 
-        public double AdjustContext(double p, string p2, string p1, string word)
+        public double AdjustContext(double p, string p2, string p1, string word) { return AdjustContext(p, p2, p1, word, 3, 2); }
+
+        /// <param name="pairTrust">berapa kali pemakaian yang sebanding dengan p; makin besar, makin lambat terpengaruh kebiasaan</param>
+        /// <param name="tripleTrust">sama, untuk konteks dua kata</param>
+        public double AdjustContext(double p, string p2, string p1, string word, double pairTrust, double tripleTrust)
         {
             if (p1 == "") return p;
-            p = (3 * p + Counter.Get(pairs, p1 + "|" + word)) / (3 + Counter.Get(pairTotals, p1));
+            p = (pairTrust * p + Counter.Get(pairs, p1 + "|" + word)) / (pairTrust + Counter.Get(pairTotals, p1));
             if (p2 == "") return p;
-            return (2 * p + Counter.Get(triples, p2 + "|" + p1 + "|" + word)) / (2 + Counter.Get(tripleTotals, p2 + "|" + p1));
+            return (tripleTrust * p + Counter.Get(triples, p2 + "|" + p1 + "|" + word)) / (tripleTrust + Counter.Get(tripleTotals, p2 + "|" + p1));
+        }
+
+        /// <summary>Kata yang sudah dipakai minimal "times" kali sesudah p1. Sekali saja belum tentu kebiasaan.</summary>
+        public List<string> WordsAfter(string p1, int times)
+        {
+            List<string> result = new List<string>();
+            if (Counter.Get(pairTotals, p1) < times) return result;
+            string start = p1 + "|";
+            foreach (KeyValuePair<string, int> pair in pairs)
+                if (pair.Value >= times && pair.Key.StartsWith(start, StringComparison.Ordinal)) result.Add(pair.Key.Substring(start.Length));
+            return result;
         }
 
         public static void SplitContext(string context, out string p2, out string p1)

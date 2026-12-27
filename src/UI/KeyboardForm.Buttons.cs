@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace KeyboardMelayang.UI
 {
-    enum BarAction { Close, Hide, Fade, Corner, Auto, Mini, AddWord, Suggest, Kbbi, Dictionary, Setup, WipeLearning, Learning, Correct, HoldLayer, StartCheck, FinishCheck, CancelCheck }
+    enum BarAction { Close, Hide, Fade, Corner, Auto, Mini, AddWord, Suggest, Kbbi, Dictionary, Setup, WipeLearning, Learning, Correct, Next, HoldLayer, StartCheck, FinishCheck, CancelCheck }
 
     class BarButton { public BarAction Action; public string Text; public bool On; public RectangleF Bounds; }
 
@@ -25,13 +25,14 @@ namespace KeyboardMelayang.UI
             AddButton(BarAction.Hide, "\u2013", false);
             if (check.Active) { AddButton(BarAction.CancelCheck, "Batal", false); AddButton(BarAction.FinishCheck, "Selesai cek", true); return; }
             if (!settings.Mini && !setup) AddButton(BarAction.Fade, "\u25D0", false);
-            AddButton(BarAction.Corner, CornerSymbols[Math.Max(0, settings.Corner)], false);
+            if (!setup) AddButton(BarAction.Corner, CornerSymbols[Math.Max(0, settings.Corner)], false);
             if (setup)
             {
                 AddButton(BarAction.Setup, "Selesai", true);
                 AddButton(BarAction.WipeLearning, "Hapus data", false);
                 AddButton(BarAction.Learning, "Belajar", suggester.Learning.Enabled);
                 AddButton(BarAction.Correct, "Koreksi", settings.Correct);
+                AddButton(BarAction.Next, "Tebak", settings.Next);
                 AddButton(BarAction.HoldLayer, hold.Name + "+huruf", hold.Enabled);
                 AddButton(BarAction.StartCheck, "Cek tombol", false);
                 return;
@@ -88,6 +89,10 @@ namespace KeyboardMelayang.UI
                 case BarAction.Correct:
                     settings.Correct = !settings.Correct; RefreshKeyHook();
                     Say(settings.Correct ? "Koreksi salah ketik: aktif. Muncul setelah spasi, terima dengan Ctrl+1." : "Koreksi salah ketik: mati.");
+                    break;
+                case BarAction.Next:
+                    settings.Next = !settings.Next; RefreshKeyHook();
+                    Say(settings.Next ? "Tebak kata berikutnya: aktif. Muncul setelah spasi, terima dengan Ctrl+1." : "Tebak kata berikutnya: mati.");
                     break;
                 case BarAction.Learning:
                     suggester.Learning.Enabled = !suggester.Learning.Enabled;

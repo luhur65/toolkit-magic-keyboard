@@ -14,7 +14,7 @@ namespace KeyboardMelayang.Settings
     {
         public Point Location;
         public Size FullSize, MiniSize;
-        public bool Mini, Auto = true, Suggest = true, Learning = true, Correct = true;
+        public bool Mini, Auto = true, Suggest = true, Learning = true, Correct = true, Next = true;
         public int OpacityPercent = 100;
         public int Corner;                                      // 0 kanan bawah, 1 kiri bawah, 2 kiri atas, 3 kanan atas, -1 bebas
         public HoldKey Hold; public bool HoldChosenByUser;
@@ -51,6 +51,7 @@ namespace KeyboardMelayang.Settings
                 case "corner": Corner = Clamp(a, -1, 3); break;
                 case "saran": Suggest = a == 1; break;
                 case "koreksi": Correct = a == 1; break;
+                case "tebak": Next = a == 1; break;
                 case "belajar": Learning = a == 1; break;
                 case "layer":
                     HoldChosenByUser = b == 1;
@@ -71,6 +72,7 @@ namespace KeyboardMelayang.Settings
             o.Add("layer\t" + (int)Hold + "\t" + Flag(HoldChosenByUser));
             o.Add("belajar\t" + Flag(Learning) + "\t0");
             o.Add("koreksi\t" + Flag(Correct) + "\t0");
+            o.Add("tebak\t" + Flag(Next) + "\t0");
             o.Add("saran\t" + Flag(Suggest) + "\t0");
             foreach (KeyValuePair<string, int> m in Marks) o.Add("mark\t" + m.Key + "\t" + m.Value);
             try { File.WriteAllLines(path, o.ToArray()); }

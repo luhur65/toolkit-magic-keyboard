@@ -8,6 +8,8 @@ namespace KeyboardMelayang.Suggest
         public readonly List<string> Items = new List<string>();
         /// <summary>true = yang diketik sudah kata yang benar ("kamu"), jadi saran ("kamus") hanya ditawarkan, tidak lewat Tab.</summary>
         public bool Weak;
+        /// <summary>true = tebakan kata berikutnya, jadi ditambahkan sesudah spasi, bukan mengganti kata yang diketik.</summary>
+        public bool IsNext;
         /// <summary>Kemungkinan lain yang lebih jarang. Baru ditampilkan kalau diminta (Ctrl+0).</summary>
         public readonly List<string> More = new List<string>();
 
@@ -24,6 +26,8 @@ namespace KeyboardMelayang.Suggest
         const int AffixMinFrequency = 32;
         const int CorrectionMinLength = 4;
         const double CorrectionMinScore = 33;
+        const double NextFirstScore = 83, NextOtherScore = 79;     // 83 = peluang 20%, 79 = 8%
+        const int NextHabit = 3;                // dipakai minimal sekian kali supaya dianggap kebiasaan
         const int SingleLetterScore = 55;       // syarat menebak dari satu huruf
         const int CertainPair = 76;             // skor pasangan yang cukup kuat untuk menebak dari satu huruf
         static readonly string[] Prefixes = { "", "di", "se" };
@@ -128,6 +132,52 @@ namespace KeyboardMelayang.Suggest
             }
             TakeBest(result.Items, guesses);
             return result;
+        }
+
+        /// <summary>
+        /// Menebak kata berikutnya sebelum diketik: "terima" -> "kasih". Kosong kalau tidak ada yang cukup mungkin,
+        /// dan selalu Weak, karena Tab sesudah spasi biasanya untuk pindah kolom.
+        /// </summary>
+        /// <param name="context">maksimal dua kata terakhir, dipisah spasi</param>
+        public Suggestions Next(string context)
+        {
+            Load();
+            Suggestions result = new Suggestions(); result.Weak = result.IsNext = true;
+            foreach (Guess g in NextWords(context))
+            {
+                if (result.Items.Count == MaxItems || g.Score < (result.Items.Count == 0 ? NextFirstScore : NextOtherScore)) break;
+                result.Items.Add(DisplayOf(g.Word));
+            }
+            return result;
+        }
+
+        List<Guess> NextWords(string context)
+        {
+            string p2, p1;
+            LearningStore.SplitContext(context, out p2, out p1);
+            List<Guess> guesses = new List<Guess>();
+            if (p1 == "") return guesses;
+            Dictionary<string, int> usual = words.PairsAfter(p1);
+            HashSet<string> candidates = new HashSet<string>(usual.Keys);
+            candidates.UnionWith(Learning.WordsAfter(p1, NextHabit));
+            foreach (string word in candidates)
+            {
+                if (words.IsHidden(word) || word == p1) continue;
+                int pair = Counter.Get(usual, word);
+                Guess g = new Guess(); g.Word = word;
+                g.Score = 10 * Math.Log10(Learning.AdjustContext(pair > 0 ? Math.Pow(10, pair / 10.0 - 9) : 0, p2, p1, word, 8, 4) + 1e-9) + 90;
+                guesses.Add(g);
+            }
+            Sort(guesses);
+            return guesses;
+        }
+
+        // Tulisan yang benar untuk kata pribadi dan istilah: "sudirman" -> "Sudirman", "aws" -> "AWS".
+        string DisplayOf(string word)
+        {
+            foreach (PersonalEntry e in Personal.Entries) if (!e.Abbreviation && e.Key == word) return e.Output;
+            int term = words.IsWord(word) ? -1 : words.TermKeys.IndexOf(word);
+            return term >= 0 ? words.Terms[term] : word;
         }
 
         // Kalau yang diketik sendiri kata umum ("ini"), saran lain ("sini") baru boleh pakai Tab kalau konteksnya jelas mendukung.
