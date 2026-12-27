@@ -488,3 +488,8 @@ dnf
 artisan
 compose
 diff
+rmdir
+cls
+src
+docs
+dist

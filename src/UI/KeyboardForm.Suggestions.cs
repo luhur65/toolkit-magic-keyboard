@@ -21,8 +21,8 @@ namespace KeyboardMelayang.UI
         Suggestions found = new Suggestions();
         string numberPhrase;                                    // "3D design" kalau sedang ditawarkan
         string dismissed = "";                                  // kata yang sarannya ditutup atau baru diterima
-        bool guessQueued, inPassword;
-        DateTime passwordCheckedAt = DateTime.MinValue;
+        bool guessQueued, inPassword, inTerminal;
+        DateTime focusCheckedAt = DateTime.MinValue;
         IntPtr typingWindow = IntPtr.Zero;
         int edits, seedEdits, caretRequest;                     // jawaban CaretReader hanya dipakai kalau belum ada ketikan baru
         CaretInfo caret = new CaretInfo();
@@ -56,11 +56,13 @@ namespace KeyboardMelayang.UI
             if (window != typingWindow) { typingWindow = window; caret = new CaretInfo(); ForgetText(); }
         }
 
-        // Habis login, halaman bisa pindah ke kolom lain tanpa klik. Periksa lagi supaya saran tidak mati terus.
-        void RecheckPassword()
+        // Fokus bisa pindah tanpa klik: halaman berganti sesudah login, atau terminal dibuka dengan pintasan.
+        // Jadi jenis kolomnya diperiksa lagi setiap mulai mengetik, dan selama dikira kolom password.
+        void RecheckFocus()
         {
-            if (!inPassword || (DateTime.Now - passwordCheckedAt).TotalSeconds < 1) return;
-            passwordCheckedAt = DateTime.Now;
+            bool starting = typed.Content == "";
+            if ((!starting && !inPassword) || clickPending || (DateTime.Now - focusCheckedAt).TotalSeconds < 1) return;
+            focusCheckedAt = DateTime.Now;
             probe.Request();
         }
 
@@ -68,7 +70,7 @@ namespace KeyboardMelayang.UI
         bool TrackTyping(int vk)
         {
             ForgetIfWindowChanged();
-            RecheckPassword();
+            RecheckFocus();
             if (swallowed.Contains(vk)) return true;            // tombolnya masih ditahan
             bool shift = KeyEvents.IsDown(VKey.Shift), ctrl = KeyEvents.IsDown(VKey.Ctrl), alt = KeyEvents.IsDown(VKey.Alt);
             if (HandleSuggestionKey(vk, shift, ctrl, alt)) return true;
@@ -219,8 +221,12 @@ namespace KeyboardMelayang.UI
             if (word != dismissed) dismissed = "";
             if (word == "" || dismissed != "" || inPassword || !Guessing) return;
             bool allCaps = word.Length > 1 && word == word.ToUpperInvariant();
-            found = suggester.Find(word.ToLowerInvariant(), BrokenLetters(), allCaps, typed.Context);
-            for (int i = 0; i < found.Items.Count; i++) found.Items[i] = MatchCase(found.Items[i], word, allCaps);
+            string context = inTerminal && typed.AtCommandStart ? Suggester.CommandStart : typed.Context;
+            found = suggester.Find(word.ToLowerInvariant(), BrokenLetters(), allCaps, context);
+            // Di terminal, Tab dipakai untuk melengkapi nama file. Hanya perintah yang jelas yang boleh memakainya; sisanya Ctrl+1.
+            if (inTerminal && found.Items.Count > 0 && !suggester.IsCertainAfter(context, found.Items[0])) found.Weak = true;
+            bool lowerCase = inTerminal && word == word.ToLowerInvariant();         // perintah: "docker", bukan "Docker"
+            for (int i = 0; i < found.Items.Count; i++) found.Items[i] = lowerCase ? found.Items[i].ToLowerInvariant() : MatchCase(found.Items[i], word, allCaps);
             OfferNumberPhrase(word);
         }
 
@@ -284,7 +290,8 @@ namespace KeyboardMelayang.UI
             if (!caret.Caret.IsEmpty) line = caret.Caret;
             else if (!caret.Field.IsEmpty && caret.Field.Height < 90)
                 line = new Rectangle(caret.Field.Contains(lastClick) ? lastClick.X : caret.Field.X + 8, caret.Field.Y, 1, caret.Field.Height);
-            else line = new Rectangle(lastClick.X, lastClick.Y - 12, 1, 24);
+            else if (caret.Window.IsEmpty || caret.Window.Contains(lastClick)) line = new Rectangle(lastClick.X, lastClick.Y - 12, 1, 24);
+            else line = new Rectangle(caret.Window.X + caret.Window.Width / 3, caret.Window.Bottom - 90, 1, 24);      // belum pernah diklik: bagian bawah jendelanya
             Rectangle area = Screen.FromRectangle(line).WorkingArea;
             Point p = new Point(Math.Max(area.Left, Math.Min(line.X, area.Right - s.Width)), line.Bottom + 6);
             bool blocked = p.Y + s.Height > area.Bottom || (Visible && new Rectangle(p, s).IntersectsWith(Bounds));

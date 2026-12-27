@@ -1,4 +1,6 @@
 # Kata yang wajar sesudah sebuah perintah, supaya "git a" ditebak "git add". Formatnya sama dengan pairs.txt. Disusun untuk project ini.
+$ 84 cd ls sudo 82 docker ssh mkdir systemctl 80 ps rmdir chmod scp sed git npm php python node code cat cp mv rm 78 source history less head find diff cls dir nano composer pip apt dnf grep echo touch clear
+cd 78 src docs dist assets public resources app 77 desktop downloads documents database tests
 git 82 add status 80 commit push pull stash checkout branch merge 77 reset diff log clone fetch rebase restore switch show tag init remote config submodule
 add 60 origin
 push 80 origin

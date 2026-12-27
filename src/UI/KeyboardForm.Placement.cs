@@ -21,7 +21,7 @@ namespace KeyboardMelayang.UI
         DateTime focusReturnedAt = DateTime.MinValue, focusLoggedAt = DateTime.MinValue, shownByHandAt = DateTime.MinValue;
         bool mouseWasDown, clickedText, clickedOurs;
         Point lastClick;
-        int clickRequest;
+        int clickRequest; bool clickPending;
 
         // ---------- tampil dan sembunyi ----------
         void ToggleVisible()
@@ -66,16 +66,19 @@ namespace KeyboardMelayang.UI
         {
             if (clickedOurs) return;
             if (Guessing) ReadTextAgain();                      // klik kata yang terlewat = saran muncul lagi
-            clickRequest = probe.Request();                     // jawabannya datang di OnFocusChecked
+            clickPending = true; clickRequest = probe.Request();                     // jawabannya datang di OnFocusChecked
             if (clickedText && settings.Auto && !setup) ShowDocked(lastClick);
         }
 
-        void OnFocusChecked(int request, bool isText, bool isPassword)
+        void OnFocusChecked(int request, FocusInfo focus)
         {
-            inPassword = isPassword;
-            if (isPassword) HidePopup();
+            bool changed = inTerminal != focus.IsTerminal || inPassword != focus.IsPassword;
+            inPassword = focus.IsPassword; inTerminal = focus.IsTerminal;
+            if (request == clickRequest) clickPending = false;
+            if (inPassword) HidePopup();
+            else if (changed && typed.Content != "") QueueGuess();              // jenis kolomnya baru diketahui: tebak ulang
             if (request != clickRequest || !settings.Auto || setup) return;
-            if (isText || clickedText) ShowDocked(lastClick);
+            if (focus.IsText || clickedText) ShowDocked(lastClick);
             else if (Visible && (DateTime.Now - shownByHandAt).TotalSeconds > ShownByHandSeconds) ToggleVisible();     // klik ikon tray jangan langsung menyembunyikan lagi
         }
 

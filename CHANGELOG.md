@@ -1,5 +1,16 @@
 # Riwayat perubahan
 
+## 14.3.0 - 2026-12-27
+
+### Ditambahkan
+- Terminal dikenali (VS Code, Windows Terminal, cmd, PowerShell, Git Bash). Di awal baris, "c" menjadi "cd", "l" menjadi "ls", dan "uo" menjadi "sudo".
+
+### Diperbaiki
+- Saran di terminal VS Code muncul di luar layar, karena VS Code menaruh kolom ketiknya di sana.
+
+### Diubah
+- Di terminal, Tab hanya menerima perintah yang jelas. Saran lain lewat Ctrl+1, supaya Tab tetap bisa melengkapi nama file.
+
 ## 14.2.0 - 2026-12-27
 
 ### Ditambahkan

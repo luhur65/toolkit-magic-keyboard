@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using KeyboardMelayang.Interop;
 
@@ -10,13 +11,13 @@ namespace KeyboardMelayang.Focus
     class FocusProbe
     {
         readonly AutoResetEvent go = new AutoResetEvent(false);
-        readonly Action<int, bool, bool> done;                     // nomor, kolom teks?, password?
+        readonly Action<int, FocusInfo> done;                      // nomor permintaan, hasil
         readonly string log;
         volatile int seq;
         IUIAutomation uia;
         string info = "";
 
-        public FocusProbe(Action<int, bool, bool> d, string logFile)
+        public FocusProbe(Action<int, FocusInfo> d, string logFile)
         {
             done = d; log = logFile;
             Thread t = new Thread(Loop); t.IsBackground = true; t.Start();
@@ -30,46 +31,49 @@ namespace KeyboardMelayang.Focus
             while (true)
             {
                 go.WaitOne();
-                int me = seq; bool text = false, pw = false;
+                int me = seq; FocusInfo found = new FocusInfo();
                 foreach (int wait in new int[] { 90, 160, 300 })   // sebagian kolom baru aktif sesaat setelah diklik
                 {
                     Thread.Sleep(wait);
                     if (me != seq) break;
-                    text = Check(out pw);
-                    if (text) break;
+                    found = Check();
+                    if (found.IsText) break;
                 }
                 if (me != seq) continue;
-                Write((text ? "TEKS   " : "bukan  ") + info);
-                done(me, text, pw);
+                Write((found.IsTerminal ? "TERMINAL " : found.IsText ? "TEKS   " : "bukan  ") + info);
+                done(me, found);
             }
         }
 
-        bool Check(out bool pw)
+        FocusInfo Check()
         {
-            pw = false;
+            FocusInfo r = new FocusInfo();
             Native.GUITHREADINFO gi = new Native.GUITHREADINFO();
             gi.size = Marshal.SizeOf(typeof(Native.GUITHREADINFO));
             bool caret = Native.GetGUIThreadInfo(0, ref gi) && gi.caret != IntPtr.Zero;
+            StringBuilder window = new StringBuilder(80);
+            Native.GetClassName(Native.GetForegroundWindow(), window, window.Capacity);
+            r.IsTerminal = FocusInfo.IsTerminalClass(window.ToString());
+            r.IsText = caret || r.IsTerminal;
             info = "caret=" + caret;
-            if (uia == null) return caret;
+            if (uia == null) return r;
             try
             {
                 IUIAutomationElement el = uia.GetFocusedElement();
-                if (el == null) return caret;
+                if (el == null) return r;
                 int type = Convert.ToInt32(el.GetCurrentPropertyValue(30003));
-                string cls = el.GetCurrentPropertyValue(30012) as string; if (cls == null) cls = "";
-                pw = True(el.GetCurrentPropertyValue(30019));
+                string cls = el.GetCurrentPropertyValue(30012) as string ?? "";
+                r.IsPassword = True(el.GetCurrentPropertyValue(30019));
                 bool hasValue = True(el.GetCurrentPropertyValue(30043));
                 bool readOnly = hasValue && True(el.GetCurrentPropertyValue(30046));
                 Marshal.ReleaseComObject(el);
                 info += " jenis=" + type + " kelas=" + cls + " baca-saja=" + readOnly;
-                if (caret) return true;
-                if (type == 50004) return !readOnly;                         // Edit
-                if (type == 50030) return !readOnly;                         // Document: Notepad, Word (halaman web = baca-saja)
-                if (type == 50003) return hasValue && !readOnly;             // ComboBox yang bisa diketik
-                return cls.IndexOf("TermControl", StringComparison.Ordinal) >= 0 || cls == "ConsoleWindowClass";
+                r.IsTerminal |= FocusInfo.IsTerminalClass(cls);
+                bool edit = type == 50004, document = type == 50030, comboBox = type == 50003 && hasValue;     // halaman web = document baca-saja
+                r.IsText = caret || r.IsTerminal || ((edit || document || comboBox) && !readOnly);
             }
-            catch (Exception e) { info += " gagal=" + e.GetType().Name; return caret; }
+            catch (Exception e) { info += " gagal=" + e.GetType().Name; }
+            return r;
         }
         static bool True(object o) { return o is bool && (bool)o; }
 

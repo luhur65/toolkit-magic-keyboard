@@ -52,7 +52,7 @@ namespace KeyboardMelayang.UI
             Rectangle area = Screen.PrimaryScreen.WorkingArea;
             LoadSettings(area);
 
-            probe = new FocusProbe(delegate(int n, bool text, bool pw) { Post(delegate { OnFocusChecked(n, text, pw); }); }, AppInfo.LogFile);
+            probe = new FocusProbe(delegate(int n, FocusInfo info) { Post(delegate { OnFocusChecked(n, info); }); }, AppInfo.LogFile);
             caretReader = new CaretReader(delegate(int n, bool text, CaretInfo c) { Post(delegate { OnCaretRead(n, text, c); }); }, probe.Write);
             lastClick = new Point(area.Left + area.Width / 2, area.Top + area.Height / 2);
             popup = new SuggestForm(Math.Max(15f, area.Height / 58f));
