@@ -1,0 +1,9 @@
+# Kata yang wajar berdampingan dengan "3D" atau "2D".
+# Baris "pasti": angka 3 di dekatnya hampir selalu berarti 3D ("asset 3", "3 design"), diterima dengan Tab.
+# Baris "mungkin": bisa juga angka biasa ("gambar 3", "3 model"), jadi hanya ditawarkan lewat Ctrl+1.
+pasti asset assets aset modeling modelling design designs designer desain desainer print printer printing
+pasti animasi animation animator render rendering grafis graphic graphics visual artist engine blender sketchup maya
+pasti scan scanner viewer mesh texture tekstur karakter character sprite sprites platformer art rigging wireframe
+mungkin game games gim model models gambar objek object objects cetak godot unity unreal seni ilustrasi file format
+mungkin peta map maps logo ikon icon icons font teks text efek effect effects film movie video kacamata bioskop dunia world
+mungkin software aplikasi scene bentuk form bangun ruang array vektor vector mainan toy figure miniatur denah rumah interior arsitektur

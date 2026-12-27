@@ -1,0 +1,230 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using KeyboardMelayang.Input;
+using KeyboardMelayang.Settings;
+using KeyboardMelayang.Suggest;
+
+namespace KeyboardMelayang.Tests
+{
+    /// <summary>Tes tanpa pustaka luar, supaya bisa dijalankan dengan compiler bawaan Windows (test.cmd).</summary>
+    static class TestRunner
+    {
+        static int passed, failed;
+        static string folder;
+
+        static int Main()
+        {
+            folder = Path.Combine(Path.GetTempPath(), "KeyboardMelayang-tes-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                Run("Tebakan kata", GuessesWords);
+                Run("Konteks kalimat", UsesContext);
+                Run("Istilah dan huruf besar", HandlesTerms);
+                Run("Kata yang sudah benar", KeepsCorrectWords);
+                Run("Angka dan 3D", HandlesNumbers);
+                Run("Belajar", Learns);
+                Run("Kamus pribadi", ReadsPersonalDictionary);
+                Run("Penyangga teks", TracksText);
+                Run("Mode tahan+huruf", MapsHoldLayer);
+                Run("Cek tombol", ChecksKeys);
+                Run("Pengaturan", RoundTripsSettings);
+            }
+            finally { Directory.Delete(folder, true); }
+            Console.WriteLine("\n" + passed + " lolos, " + failed + " gagal");
+            return failed == 0 ? 0 : 1;
+        }
+
+        static void Run(string name, Action test)
+        {
+            Console.WriteLine(name);
+            try { test(); }
+            catch (Exception e) { failed++; Console.WriteLine("  GAGAL: " + e); }
+        }
+
+        static void Equal(string what, object expected, object actual)
+        {
+            if (Equals(expected, actual)) { passed++; return; }
+            failed++; Console.WriteLine("  GAGAL " + what + ": seharusnya '" + expected + "', ternyata '" + actual + "'");
+        }
+
+        static string NewFile() { return Path.Combine(folder, Guid.NewGuid().ToString("N") + ".txt"); }
+        static Suggester NewSuggester() { return new Suggester(new PersonalDictionary(NewFile()), NewFile()); }
+        static string First(Suggestions s) { return s.Items.Count > 0 ? s.Items[0] : ""; }
+
+        // ---------- saran ----------
+        static void GuessesWords()
+        {
+            Suggester s = NewSuggester();
+            foreach (string c in new string[] { "aya saya", "uka suka", "ampai sampai", "eang sedang", "beok besok", "i di", "an dan", "ari dari",
+                "kill skill", "earch search", "ownload download", "houl should", "goot Godot", "prite sprite", "atenya satenya", "iiolakan diidolakan" })
+                Check(s, "sd", "", c);
+            foreach (string c in new string[] { "sy saya", "krn karena" }) Equal(c, true, s.Find(c.Split(' ')[0], "aeiou", false, "").Items.Contains(c.Split(' ')[1]));
+        }
+
+        static void Check(Suggester s, string broken, string context, string pair)
+        {
+            string[] p = pair.Split(' ');
+            Suggestions r = s.Find(p[0], broken, false, context);
+            Equal((context + " " + p[0]).Trim(), p[1], First(r));
+            Equal(p[0] + " langsung Tab", false, r.Weak);
+        }
+
+        static void UsesContext()
+        {
+            Suggester s = NewSuggester();
+            Check(s, "sd", "sumber", "aya daya");
+            Check(s, "sd", "basis", "ata data");
+            Check(s, "sd", "", "ata atas");
+        }
+
+        static void HandlesTerms()
+        {
+            Suggester s = NewSuggester();
+            Equal("AW", "AWS", First(s.Find("aw", "sd", true, "")));
+            Equal("HCP", "DHCP", First(s.Find("hcp", "sd", true, "")));
+            Equal("myql", "MySQL", First(s.Find("myql", "sd", false, "")));
+        }
+
+        static void KeepsCorrectWords()
+        {
+            Suggester s = NewSuggester();
+            Suggestions r = s.Find("kamu", "sd", false, "");
+            Equal("kamu", "kamus", First(r)); Equal("kamu hanya Ctrl+1", true, r.Weak);
+            Equal("ini hanya Ctrl+1", true, s.Find("ini", "sd", false, "hal").Weak);
+            Equal("buku tanpa saran", 0, s.Find("buku", "sd", false, "").Items.Count);
+        }
+
+        static void HandlesNumbers()
+        {
+            Suggester s = NewSuggester();
+            Equal("asset 3", "3D", First(s.Find("3", "sd", false, "untuk asset")));
+            Equal("asset untuk 3", "3D", First(s.Find("3", "sd", false, "asset untuk")));
+            Equal("beli 3 tanpa saran", 0, s.Find("3", "sd", false, "saya beli").Items.Count);
+            Equal("D tidak rusak", 0, s.Find("3", "s", false, "untuk asset").Items.Count);
+            Equal("ha256", "SHA256", First(s.Find("ha256", "sd", false, "")));
+            Equal("asset 3 langsung Tab", false, s.Find("3", "sd", false, "untuk asset").Weak);
+            Equal("gambar 3 hanya Ctrl+1", true, s.Find("3", "sd", false, "lihat gambar").Weak);
+            bool weak;
+            Equal("3 design", "3D design", s.DimensionPhrase("3", "design", "sd", out weak)); Equal("3 design pasti", false, weak);
+            Equal("3 gambar", "3D gambar", s.DimensionPhrase("3", "gambar", "sd", out weak)); Equal("3 gambar mungkin", true, weak);
+            Equal("3 orang", null, s.DimensionPhrase("3", "orang", "sd", out weak));
+
+            TextBuffer b = Typed("cari 3 design "); b.FindWord();
+            Equal("angka sebelumnya", "3", b.NumberBefore);
+            b.IncludeNumberBefore(); b.ReplaceWord("3D design");
+            Equal("diganti sekaligus", "cari 3D design ", b.Content);
+            b = Typed("harga 13 design"); b.FindWord(); Equal("13 bukan 3", null, b.NumberBefore);
+            b = Typed("versi 1.3 design"); b.FindWord(); Equal("1.3 bukan 3", null, b.NumberBefore);
+        }
+
+        static void Learns()
+        {
+            PersonalDictionary personal = new PersonalDictionary(NewFile());
+            string file = NewFile();
+            Suggester s = new Suggester(personal, file);
+            for (int i = 0; i < 3; i++) s.Learning.Add("saya buka", "kamus");
+            Equal("sesudah belajar", false, s.Find("kamu", "sd", false, "saya buka").Weak);
+            Equal("konteks lain tidak ikut", true, s.Find("kamu", "sd", false, "aku cinta").Weak);
+            s.Learning.Add("", "zzrahasia");
+            s.Learning.Save();
+            string saved = File.ReadAllText(file);
+            Equal("tersimpan", true, saved.Contains("saya\tbuka\tkamus\t3"));
+            Equal("kata tak dikenal tidak disimpan", false, saved.Contains("zzrahasia"));
+            Equal("terbaca lagi", false, new Suggester(personal, file).Find("kamu", "sd", false, "saya buka").Weak);
+
+            File.WriteAllText(file, "saya\tbuka\tkamus\r\nsaya\tbuka\tkamus\r\n");     // format v10
+            s = new Suggester(personal, file); s.Load(); s.Learning.Save();
+            Equal("format lama diringkas", true, File.ReadAllText(file).Contains("saya\tbuka\tkamus\t2"));
+            s.Learning.Clear();
+            Equal("dihapus", false, File.Exists(file));
+        }
+
+        static void ReadsPersonalDictionary()
+        {
+            PersonalDictionary p = new PersonalDictionary(NewFile());
+            Equal("kata baru", true, p.Add("Sudirman")); Equal("kata kembar", false, p.Add("sudirman"));
+            File.AppendAllText(p.FilePath, "# komentar\r\ntks = terima kasih\r\na-b!\r\n");
+            File.SetLastWriteTimeUtc(p.FilePath, DateTime.UtcNow.AddSeconds(5));
+            p.Refresh();
+            Equal("jumlah", 2, p.Count);
+            Suggester s = new Suggester(p, NewFile());
+            Equal("nama", "Sudirman", First(s.Find("uirman", "sd", false, "")));
+            Equal("singkatan", "terima kasih", First(s.Find("tk", "sd", false, "")));
+        }
+
+        // ---------- teks ----------
+        static TextBuffer Typed(string text) { TextBuffer b = new TextBuffer(); foreach (char c in text) b.Insert(c); return b; }
+
+        static void TracksText()
+        {
+            TextBuffer b = Typed("aku uka "); b.FindWord();
+            Equal("kata", "uka", b.Word); Equal("spasi", " ", b.Tail); Equal("konteks", "aku", b.Context);
+            Replacement r = b.ReplaceWord("suka");
+            Equal("hapus mundur", 4, r.Backspaces); Equal("ketik", "suka ", r.Insert); Equal("isi", "aku suka ", b.Content);
+
+            b = Typed("aya mau"); for (int i = 0; i < 4; i++) b.MoveLeft(); b.FindWord();
+            Equal("kembali ke kata lama", "aya", b.Word);
+            r = b.ReplaceWord("saya");
+            Equal("kata lain tidak berubah", "saya mau", b.Content); Equal("bukan di ujung", false, r.AtTypingEnd);
+
+            b = Typed("apa? aya"); b.FindWord(); Equal("tidak melintasi kalimat", "", b.Context);
+            b = Typed("abc1aya"); b.FindWord(); Equal("campur angka tanpa saran", 0, NewSuggester().Find(b.Word, "sd", false, "").Items.Count);
+            b = new TextBuffer(); b.Seed("baris satu\nkemarin a", "ya pergi", false); b.FindWord();
+            Equal("dibaca dari aplikasi", "aya", b.Word); Equal("satu baris saja", "kemarin aya pergi", b.Content);
+
+            string word, context;
+            b = Typed("aku suka ");
+            Equal("kata selesai", true, b.TakeFinishedWord(out word, out context)); Equal("katanya", "suka", word); Equal("konteksnya", "aku", context);
+            Equal("sekali saja", false, b.TakeFinishedWord(out word, out context));
+        }
+
+        // ---------- tombol ----------
+        static void MapsHoldLayer()
+        {
+            List<Key> keys = KeyLayout.Build();
+            Dictionary<string, int> marks = new Dictionary<string, int>(); marks["s"] = 0x77; marks["d"] = 0x78;
+            HoldLayer h = new HoldLayer(marks); h.Mode = HoldKey.RightAlt; h.Rebuild(keys);
+            Key k;
+            Equal("W ada", true, h.TryGetTarget('W', out k)); Equal("W = S", "s", k.Id);
+            Equal("E ada", true, h.TryGetTarget('E', out k)); Equal("E = D", "d", k.Id);
+            Equal("Alt kanan", VKey.RightAlt, h.Vk);
+            h.Mode = HoldKey.CapsLock; Equal("CapsLock", VKey.Caps, h.Vk);
+            marks["Caps"] = 0; Equal("CapsLock rusak", VKey.RightAlt, h.Vk);
+        }
+
+        static void ChecksKeys()
+        {
+            List<Key> keys = KeyLayout.Build();
+            KeyCheck c = new KeyCheck(keys); c.Start();
+            foreach (Key k in keys)
+            {
+                if (!KeyCheck.Applies(k) || k.Id == "s") continue;
+                int vk = k.Vk == VKey.Shift ? VKey.RightShift : k.Vk;       // Shift kanan juga dihitung
+                c.Press(vk); c.Press(vk); c.Release(vk);                    // ditahan = tetap satu kali
+                Equal(k.Id + " ditahan", 1, c.HitsOf(k));
+                c.Press(vk); c.Release(vk);
+            }
+            Equal("yang rusak", 1, c.Missing().Count); Equal("namanya", "s", c.Missing()[0].Id);
+            Equal("tidak perlu kepastian", false, c.NeedsConfirmation());
+        }
+
+        static void RoundTripsSettings()
+        {
+            Predicate<string> anyId = delegate(string id) { return id != "palsu"; };
+            UserSettings a = new UserSettings(), b = new UserSettings();
+            a.Location = new Point(10, 20); a.FullSize = new Size(720, 288); a.MiniSize = new Size(324, 93); a.Mini = true; a.Auto = false;
+            a.Corner = 2; a.OpacityPercent = 80; a.Hold = HoldKey.CapsLock; a.HoldChosenByUser = true; a.Learning = false; a.Marks["s"] = 0x77;
+            string file = NewFile();
+            Equal("belum ada file", false, b.Load(file, anyId));
+            a.Save(file);
+            Equal("terbaca", true, b.Load(file, anyId));
+            Equal("posisi", a.Location, b.Location); Equal("mini", true, b.Mini); Equal("auto", false, b.Auto); Equal("sudut", 2, b.Corner);
+            Equal("transparansi", 80, b.OpacityPercent); Equal("tahan", HoldKey.CapsLock, b.Hold); Equal("belajar", false, b.Learning); Equal("tanda", 0x77, b.Marks["s"]);
+            b.ReadLine("mark\tpalsu\t1", anyId); b.ReadLine("rusak", anyId); b.ReadLine("corner\tabc\t0", anyId);
+            Equal("baris rusak diabaikan", 1, b.Marks.Count); Equal("sudut tetap", 2, b.Corner);
+        }
+    }
+}

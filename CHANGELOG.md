@@ -1,0 +1,35 @@
+# Riwayat perubahan
+
+## 14.1.0 - 2026-12-27
+
+### Ditambahkan
+- Angka 3 dan 2 ditawari menjadi 3D dan 2D kalau konteksnya cocok: "asset 3", "3 design".
+- Istilah game, desain, dan istilah berangka seperti Godot, MP3, dan SHA256.
+
+## 14.0.0 - 2026-12-27
+
+Kode dipecah dari satu file `.cmd` menjadi struktur project. Pengaturan, kamus pribadi, dan hasil belajar yang lama tetap terpakai.
+
+### Diperbaiki
+- Saran kata bisa berhenti tanpa tanda setelah Windows melepas penangkap tombol. Sekarang dipasang ulang otomatis.
+- Saran kata tetap mati setelah login, kalau halamannya pindah ke kolom lain tanpa diklik.
+- Saran bisa muncul jauh dari teks kalau browser terlambat memberi posisi kursor.
+
+### Ditambahkan
+- Sekitar 7.300 kata Inggris yang umum.
+- Tes otomatis, build di GitHub Actions, dan skrip tanda tangan digital.
+
+## 13
+- Tombol KBBI, dan penawaran untuk menyimpan kata baru.
+
+## 12
+- Mode tahan + huruf memakai Alt kanan secara bawaan.
+
+## 11
+- Tebakan memakai konteks kalimat, cek tombol rusak, mode tahan + huruf, dan imbuhan.
+
+## 10
+- Belajar dari saran yang dipilih.
+
+## 1-9
+- Kotak keyboard tanpa mengambil fokus, tombol pengganti, saran kata, kamus pribadi, dan istilah komputer.

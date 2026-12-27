@@ -1,0 +1,36 @@
+# Hasil build
+dist/
+bin/
+obj/
+*.exe
+*.dll
+*.pdb
+
+# Kunci dan sertifikat: tidak boleh pernah masuk repo
+*.pfx
+*.p12
+*.pvk
+*.snk
+*.key
+*.pem
+.env
+
+# Data pribadi pengguna, kalau tersalin ke sini
+KeyboardMelayang*.txt
+*.log
+*.tmp
+*.bak
+
+# Editor dan sistem
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# Alat data
+__pycache__/
+*.pyc
+ind.word.bigrams
