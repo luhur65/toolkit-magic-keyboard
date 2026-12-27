@@ -26,6 +26,7 @@ namespace KeyboardMelayang.Tests
                 Run("Istilah dan huruf besar", HandlesTerms);
                 Run("Kata yang sudah benar", KeepsCorrectWords);
                 Run("Angka dan 3D", HandlesNumbers);
+                Run("Huruf ganda yang hilang", FindsDoubleLetters);
                 Run("Belajar", Learns);
                 Run("Kamus pribadi", ReadsPersonalDictionary);
                 Run("Penyangga teks", TracksText);
@@ -110,6 +111,20 @@ namespace KeyboardMelayang.Tests
             Equal("kamu", "kamus", First(r)); Equal("kamu hanya Ctrl+1", true, r.Weak);
             Equal("ini hanya Ctrl+1", true, s.Find("ini", "sd", false, "hal").Weak);
             Equal("buku tanpa saran", 0, s.Find("buku", "sd", false, "").Items.Count);
+        }
+
+        static void FindsDoubleLetters()
+        {
+            Suggester s = NewSuggester();
+            Suggestions y = s.Find("y", "sd", false, "");
+            Equal("y tidak mengganggu", 0, y.Items.Count); Equal("y punya sys", true, y.More.Contains("sys")); Equal("sys paling atas", "sys", y.More[0]);
+            Equal("i tetap di", "di", First(s.Find("i", "sd", false, ""))); Equal("i punya sis", true, s.Find("i", "sd", false, "").More.Contains("sis"));
+            Equal("c punya CSS", true, s.Find("c", "sd", false, "").More.Contains("CSS")); Equal("n punya DNS", true, s.Find("n", "sd", false, "").More.Contains("DNS"));
+            Check(s, "sd", "import", "y sys"); Check(s, "sd", "", "ytem system"); Check(s, "sd", "", "ucce success");
+            s.Learning.Add("", "sys");
+            Equal("sesudah dipilih sekali", "sys", First(s.Find("y", "sd", false, "")));
+            Suggestions all = s.Find("i", "sd", false, ""); int n = all.Items.Count + all.More.Count; all.Expand();
+            Equal("daftar lengkap", n, all.Items.Count); Equal("paling banyak 9", true, n <= 9);
         }
 
         static void HandlesNumbers()

@@ -26,7 +26,8 @@ Tidak perlu memasang apa pun. Compiler-nya sudah ada di Windows 10 dan 11.
 |---|---|
 | Pengganti (bawaan F8, F9, F10, ...) | Mengetik huruf yang rusak |
 | Tab | Terima saran berwarna kuning. Di terminal hanya untuk perintah yang jelas |
-| Ctrl+1, Ctrl+2, Ctrl+3 | Pilih saran tertentu |
+| Ctrl+1, Ctrl+2, ... | Pilih saran tertentu |
+| Ctrl+0 | Tampilkan kemungkinan lain, sampai 9 kata |
 | Esc | Tutup saran |
 | Ctrl+Alt+K | Tampilkan atau sembunyikan kotak |
 

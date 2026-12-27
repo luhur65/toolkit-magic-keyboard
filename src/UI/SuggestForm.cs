@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Text;
 using System.Windows.Forms;
@@ -8,25 +9,28 @@ namespace KeyboardMelayang.UI
     /// <summary>Jendela kecil berisi saran kata.</summary>
     class SuggestForm : OverlayForm
     {
+        public const int More = -1;                             // yang dipilih adalah "lainnya"
         public Action<int> Picked;
         readonly float fontSize;
         string[] items = new string[0];
         RectangleF[] cells = new RectangleF[0];
-        bool weak;
+        bool weak, more;                                        // more: item terakhir adalah "lainnya"
 
         public SuggestForm(float fontSize) : base("Saran") { this.fontSize = fontSize; }
 
-        string ShortcutOf(int i) { return i == 0 ? (weak ? "Ctrl+1" : "Tab") : (weak ? "" : "Ctrl+") + (i + 1); }
+        string ShortcutOf(int i) { return more && i == items.Length - 1 ? "Ctrl+0" : i == 0 ? (weak ? "Ctrl+1" : "Tab") : (weak ? "" : "Ctrl+") + (i + 1); }
 
         /// <summary>Ganti isinya. Mengembalikan ukuran yang dibutuhkan.</summary>
-        public Size SetItems(string[] list, bool isWeak)
+        public Size SetItems(List<string> words, bool isWeak, bool hasMore)
         {
-            items = list; weak = isWeak; cells = new RectangleF[list.Length];
+            List<string> list = new List<string>(words);
+            if (hasMore) list.Add("\u2026");
+            items = list.ToArray(); weak = isWeak; more = hasMore; cells = new RectangleF[items.Length];
             float x = 4, height = fontSize * 1.9f;
             using (Bitmap b = new Bitmap(1, 1)) using (Graphics g = Graphics.FromImage(b))
-                for (int i = 0; i < list.Length; i++)
+                for (int i = 0; i < items.Length; i++)
                 {
-                    float w = Theme.MeasureWidth(g, list[i], fontSize) + Theme.MeasureWidth(g, ShortcutOf(i), fontSize * 0.7f) + fontSize * 1.1f;
+                    float w = Theme.MeasureWidth(g, items[i], fontSize) + Theme.MeasureWidth(g, ShortcutOf(i), fontSize * 0.7f) + fontSize * 1.1f;
                     cells[i] = new RectangleF(x, 4, w, height); x += w + 4;
                 }
             Invalidate();
@@ -58,7 +62,7 @@ namespace KeyboardMelayang.UI
 
         public void ClickAt(Point p)
         {
-            for (int i = 0; i < cells.Length; i++) if (cells[i].Contains(p) && Picked != null) { Picked(i); return; }
+            for (int i = 0; i < cells.Length; i++) if (cells[i].Contains(p) && Picked != null) { Picked(more && i == items.Length - 1 ? More : i); return; }
         }
     }
 }

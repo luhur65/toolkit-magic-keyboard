@@ -86,10 +86,12 @@ namespace KeyboardMelayang.UI
 
         bool HandleSuggestionKey(int vk, bool shift, bool ctrl, bool alt)
         {
-            bool number = ctrl && vk >= VKey.D1 && vk <= VKey.D3;
+            bool number = ctrl && vk >= VKey.D0 && vk <= VKey.D9;
             if (guessQueued && (vk == VKey.Tab || vk == VKey.Escape || number)) Guess();        // ditekan sebelum saran sempat tampil
-            if (found.Items.Count == 0 || shift || alt) return false;
-            if (number && vk - VKey.D1 < found.Items.Count) { swallowed.Add(vk); Post(delegate { Accept(vk - VKey.D1); }); return true; }
+            if (shift || alt) return false;
+            if (number && vk == VKey.D0 && CanShowMore) { swallowed.Add(vk); Post(ShowMore); return true; }
+            if (found.Items.Count == 0) return false;
+            if (number && vk != VKey.D0 && vk - VKey.D1 < found.Items.Count) { swallowed.Add(vk); Post(delegate { Accept(vk - VKey.D1); }); return true; }
             if (ctrl || KeyEvents.IsWinDown) return false;
             if (vk == VKey.Tab && !found.Weak) { swallowed.Add(vk); Post(delegate { Accept(0); }); return true; }
             if (vk != VKey.Escape) return false;
@@ -226,7 +228,10 @@ namespace KeyboardMelayang.UI
             // Di terminal, Tab dipakai untuk melengkapi nama file. Hanya perintah yang jelas yang boleh memakainya; sisanya Ctrl+1.
             if (inTerminal && found.Items.Count > 0 && !suggester.IsCertainAfter(context, found.Items[0])) found.Weak = true;
             bool lowerCase = inTerminal && word == word.ToLowerInvariant();         // perintah: "docker", bukan "Docker"
-            for (int i = 0; i < found.Items.Count; i++) found.Items[i] = lowerCase ? found.Items[i].ToLowerInvariant() : MatchCase(found.Items[i], word, allCaps);
+            foreach (List<string> list in new List<string>[] { found.Items, found.More })
+                for (int i = 0; i < list.Count; i++) list[i] = lowerCase ? list[i].ToLowerInvariant() : MatchCase(list[i], word, allCaps);
+            // Satu huruf yang sudah diikuti spasi ("y ") hampir pasti sisa sebuah kata: tawarkan kemungkinan yang jarang juga.
+            if (word.Length == 1 && typed.Tail == " " && found.Items.Count == 0) { ShowFirstRare(); }
             OfferNumberPhrase(word);
         }
 
@@ -243,6 +248,23 @@ namespace KeyboardMelayang.UI
             if (found.Items.Count > 3) found.Items.RemoveAt(ambiguous ? 2 : 3);
         }
 
+        void ShowFirstRare()
+        {
+            int n = Math.Min(3, found.More.Count);
+            found.Items.AddRange(found.More.GetRange(0, n)); found.More.RemoveRange(0, n); found.Weak = true;
+        }
+
+        // Kata sangat pendek boleh meminta daftar walau belum ada saran yang tampil, misalnya "y" untuk "sys".
+        bool CanShowMore { get { return found.More.Count > 0 && (found.Items.Count > 0 || typed.Word.Length <= 2); } }
+
+        void ShowMore()
+        {
+            if (!CanShowMore) return;
+            if (found.Items.Count == 0) found.Weak = true;
+            found.Expand();
+            ShowPopup();
+        }
+
         static string MatchCase(string suggestion, string word, bool allCaps)
         {
             if (suggestion != suggestion.ToLowerInvariant()) return suggestion;     // "MySQL" atau nama dibiarkan apa adanya
@@ -253,8 +275,13 @@ namespace KeyboardMelayang.UI
         {
             guessQueued = false;
             Guess();
-            if (found.Items.Count == 0) { HidePopup(); return; }
-            Size s = popup.SetItems(found.Items.ToArray(), found.Weak);
+            if (found.Items.Count > 0) { ShowPopup(); return; }
+            if (popup.Visible) popup.Hide();                    // found.More disimpan: masih bisa diminta dengan Ctrl+0
+        }
+
+        void ShowPopup()
+        {
+            Size s = popup.SetItems(found.Items, found.Weak, found.More.Count > 0);
             if (popup.Visible) popup.Bounds = new Rectangle(PopupLocation(s), s);   // langsung perbarui, posisi tepatnya menyusul
             caretRequest = caretReader.Request(false);
             caretTimeout.Stop(); caretTimeout.Start();
@@ -266,7 +293,7 @@ namespace KeyboardMelayang.UI
         {
             caretTimeout.Stop();
             if (found.Items.Count == 0) return;
-            Size s = popup.SetItems(found.Items.ToArray(), found.Weak);
+            Size s = popup.SetItems(found.Items, found.Weak, found.More.Count > 0);
             popup.Bounds = new Rectangle(PopupLocation(s), s);
             if (!popup.Visible) popup.Show();
             Native.KeepOnTop(popup.Handle);
