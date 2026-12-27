@@ -9,7 +9,7 @@ using KeyboardMelayang.Suggest;
 
 namespace KeyboardMelayang.Tests
 {
-    /// <summary>Tes tanpa pustaka luar, supaya bisa dijalankan dengan compiler bawaan Windows (test.cmd).</summary>
+    /// <summary>Tes tanpa pustaka luar, supaya bisa dijalankan dengan compiler bawaan Windows (build.cmd).</summary>
     static class TestRunner
     {
         static int passed, failed;

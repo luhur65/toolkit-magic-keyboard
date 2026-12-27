@@ -14,12 +14,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Kompilasi
+      - name: Tes dan kompilasi
         shell: cmd
         run: build.cmd
-      - name: Tes otomatis
-        shell: cmd
-        run: test.cmd
       - name: Uji buka program
         shell: powershell
         run: ./tests/smoke.ps1
