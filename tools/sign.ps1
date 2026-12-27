@@ -1,8 +1,8 @@
 <#
-Menandatangani KeyboardMelayang.exe secara digital.
+Menandatangani KeyboardMelayang.exe secara digital. Dijalankan otomatis oleh build.cmd.
 
-  sign.cmd                       memakai sertifikat buatan sendiri (dibuat otomatis saat pertama kali)
-  sign.cmd -Thumbprint ABC123    memakai sertifikat lain yang sudah terpasang, misalnya yang dibeli dari CA
+  build.cmd                      memakai sertifikat buatan sendiri (dibuat otomatis saat pertama kali)
+  build.cmd -Thumbprint ABC123   memakai sertifikat lain yang sudah terpasang, misalnya yang dibeli dari CA
 
 Kunci privatnya dibuat dan disimpan di penyimpanan sertifikat Windows milik Anda, tidak bisa diekspor,
 dan tidak pernah masuk ke folder project ini.

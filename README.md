@@ -16,8 +16,8 @@ On-screen keyboard untuk Windows, dibuat untuk keyboard fisik yang sebagian tomb
 
 Tidak perlu memasang apa pun. Compiler-nya sudah ada di Windows 10 dan 11.
 
-1. Klik dua kali `build.cmd`. Tes otomatis dijalankan dulu; kalau semuanya lolos, hasilnya ada di `dist\KeyboardMelayang.exe`.
-2. Opsional: `sign.cmd` untuk tanda tangan digital. Lihat [docs/TANDA-TANGAN.md](docs/TANDA-TANGAN.md).
+1. Klik dua kali `build.cmd`. Tes otomatis dijalankan dulu; kalau semuanya lolos, `dist\KeyboardMelayang.exe` dibuat dan ditandatangani.
+2. Tentang tanda tangan digitalnya, lihat [docs/TANDA-TANGAN.md](docs/TANDA-TANGAN.md).
 
 `KeyboardMelayang.exe` bisa dipindah ke mana saja; tidak butuh file lain.
 
