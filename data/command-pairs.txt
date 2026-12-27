@@ -27,3 +27,4 @@ docker 82 compose run build ps images exec logs stop start 76 pull push
 compose 82 up down build logs start stop restart
 sudo 80 systemctl apt dnf nano reboot chmod chown docker
 systemctl 82 status restart start stop reload enable disable
+import 82 sys os json datetime pandas numpy random socket requests asyncio threading

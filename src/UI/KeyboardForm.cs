@@ -56,7 +56,7 @@ namespace KeyboardMelayang.UI
             caretReader = new CaretReader(delegate(int n, bool text, CaretInfo c) { Post(delegate { OnCaretRead(n, text, c); }); }, probe.Write);
             lastClick = new Point(area.Left + area.Width / 2, area.Top + area.Height / 2);
             popup = new SuggestForm(Math.Max(15f, area.Height / 58f));
-            popup.Picked = Accept;
+            popup.Picked = delegate(int i) { if (i == SuggestForm.More) ShowMore(); else Accept(i); };
             caretTimeout.Interval = 250;
             caretTimeout.Tick += delegate { PlacePopup(); };
 

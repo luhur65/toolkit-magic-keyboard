@@ -7,7 +7,7 @@ namespace KeyboardMelayang
     static class AppInfo
     {
         public const string Name = "Keyboard Melayang";
-        public const string Version = "14.3.0";
+        public const string Version = "14.5.0";
 
         // Nama file sengaja sama dengan versi satu-file, supaya pengaturan dan kamus lama tetap terpakai.
         public static readonly string SettingsFile = UserFile("KeyboardMelayang.txt");

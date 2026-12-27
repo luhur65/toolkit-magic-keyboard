@@ -1,5 +1,19 @@
 # Riwayat perubahan
 
+## 14.5.0 - 2026-12-27
+
+### Ditambahkan
+- Koreksi salah ketik biasa: "sayq" menjadi "saya", "tidka" menjadi "tidak". Muncul setelah spasi, diterima dengan Ctrl+1, dan bisa dimatikan lewat tombol Koreksi di menu Atur.
+- Dengan itu, saran kata juga berfungsi untuk keyboard yang semua tombolnya normal.
+
+## 14.4.0 - 2026-12-27
+
+### Ditambahkan
+- Ctrl+0 menampilkan sampai 9 kemungkinan. Berguna kalau huruf rusaknya muncul dua kali, seperti "sys", "sis", atau "CSS".
+- Satu huruf yang diikuti spasi ("y ") langsung ditawari kemungkinannya.
+- Kata pendek yang pernah dipilih langsung muncul berikutnya.
+- Istilah sys, syslog, stdin, dan sejenisnya, serta konteks "import" di Python.
+
 ## 14.3.0 - 2026-12-27
 
 ### Ditambahkan

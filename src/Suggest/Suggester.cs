@@ -8,16 +8,23 @@ namespace KeyboardMelayang.Suggest
         public readonly List<string> Items = new List<string>();
         /// <summary>true = yang diketik sudah kata yang benar ("kamu"), jadi saran ("kamus") hanya ditawarkan, tidak lewat Tab.</summary>
         public bool Weak;
+        /// <summary>Kemungkinan lain yang lebih jarang. Baru ditampilkan kalau diminta (Ctrl+0).</summary>
+        public readonly List<string> More = new List<string>();
+
+        public void Expand() { Items.AddRange(More); More.Clear(); }
     }
 
     /// <summary>Menebak kata yang kehilangan huruf rusak. Contoh dengan S rusak: "aya" -> "saya".</summary>
     class Suggester
     {
-        const int MaxItems = 3;
+        const int MaxItems = 3, MaxWithMore = 9;
         const int CommonFrequency = 45;         // mulai dari sini sebuah kata dianggap umum
         const int TermFrequency = 48;           // istilah teknis tidak punya data frekuensi; dianggap cukup umum
         const int AcronymFrequency = 80;        // "AW" huruf besar semua = hampir pasti singkatan
         const int AffixMinFrequency = 32;
+        const int CorrectionMinLength = 4;
+        const double CorrectionMinScore = 33;
+        const int SingleLetterScore = 55;       // syarat menebak dari satu huruf
         const int CertainPair = 76;             // skor pasangan yang cukup kuat untuk menebak dari satu huruf
         static readonly string[] Prefixes = { "", "di", "se" };
         static readonly string[] Suffixes = { "", "nya", "ku", "mu", "lah", "kan", "kannya" };
@@ -25,6 +32,7 @@ namespace KeyboardMelayang.Suggest
         public readonly PersonalDictionary Personal;
         public readonly LearningStore Learning;
         WordList words;                         // dimuat saat pertama dibutuhkan
+        volatile TypoIndex typos;               // diisi PrepareCorrection(); selama belum siap, tidak ada koreksi
 
         public Suggester(PersonalDictionary personal, string learningFile)
         {
@@ -76,16 +84,49 @@ namespace KeyboardMelayang.Suggest
 
             AddPersonal(result.Items, typed, broken, maxMissing);
             if (AddDimension(result, typed, broken, p2, p1)) return result;
-            List<Guess> strong = new List<Guess>(), weak = new List<Guess>();
+            List<Guess> strong = new List<Guess>(), weak = new List<Guess>(), rare = new List<Guess>();
             int own = words.FrequencyOf(typed);
             double ownScore = ThresholdOf(typed, own, p2, p1);
-            AddTerms(strong, weak, typed, broken, caps, ownScore, p2, p1);
-            AddWords(strong, weak, typed, broken, maxMissing, ownScore, p2, p1);
+            AddTerms(strong, weak, rare, typed, broken, caps, ownScore, p2, p1);
+            AddWords(strong, weak, rare, typed, broken, maxMissing, ownScore, p2, p1);
             if (result.Items.Count == 0 && strong.Count == 0 && weak.Count == 0 && own == 0 && typed.Length >= 4 && TextBuffer.IsPlainWord(typed))
                 AddAffixed(strong, typed, broken, maxMissing);
 
+            rare.AddRange(weak); rare.AddRange(strong);
             if (result.Items.Count == 0 && strong.Count == 0) { result.Weak = true; strong = weak; }
             TakeBest(result.Items, strong);
+            TakeRest(result, rare);
+            return result;
+        }
+
+        /// <summary>Buat indeks untuk Correct(). Perlu sepersekian detik, jadi panggil dari thread latar belakang sesudah Load().</summary>
+        public void PrepareCorrection()
+        {
+            Load();
+            if (typos == null) typos = new TypoIndex(words.Words);
+        }
+
+        /// <summary>
+        /// Koreksi salah ketik biasa: "sayq" -> "saya", "tidka" -> "tidak". Hanya untuk kata yang tidak dikenal,
+        /// dan selalu Weak, supaya nama orang atau kata asing tidak terganti tanpa sengaja.
+        /// </summary>
+        public Suggestions Correct(string typed, string context)
+        {
+            Load();
+            Suggestions result = new Suggestions(); result.Weak = true;
+            TypoIndex index = typos;
+            if (index == null || typed.Length < CorrectionMinLength || !TextBuffer.IsPlainWord(typed) || IsKnown(typed)) return result;
+            string p2, p1;
+            LearningStore.SplitContext(context, out p2, out p1);
+            List<Guess> guesses = new List<Guess>();
+            foreach (string word in index.Find(typed))
+            {
+                double frequency = words.FrequencyOf(word), penalty = EditDistance.Penalty(typed, word);
+                if (frequency - penalty < CorrectionMinScore) continue;                 // terlalu jarang untuk diyakini
+                Guess g = new Guess(); g.Word = word; g.Base = frequency - penalty; g.Score = Score(word, frequency, p2, p1) - penalty;
+                guesses.Add(g);
+            }
+            TakeBest(result.Items, guesses);
             return result;
         }
 
@@ -127,25 +168,25 @@ namespace KeyboardMelayang.Suggest
             return d == Dimension.None ? null : number + "D " + word;
         }
 
-        void AddTerms(List<Guess> strong, List<Guess> weak, string typed, string broken, bool caps, double ownScore, string p2, string p1)
+        void AddTerms(List<Guess> strong, List<Guess> weak, List<Guess> rare, string typed, string broken, bool caps, double ownScore, string p2, string p1)
         {
-            if (typed.Length < 2) return;
             for (int n = 0; n < words.Terms.Count; n++)
             {
                 string key = words.TermKeys[n], term = words.Terms[n];
                 int missing = key.Length - typed.Length;
-                if (missing < 1 || missing > 4 || !Fits(typed, key, broken)) continue;
+                if (missing < 1 || missing > (typed.Length == 1 ? 2 : 4) || !Fits(typed, key, broken)) continue;
                 bool acronym = caps && term == term.ToUpperInvariant();
                 double score = Score(key, TermFrequency, p2, p1);
                 Guess g = new Guess();
                 g.Word = term;
                 g.Base = acronym ? AcronymFrequency : TermFrequency;
                 g.Score = score + (g.Base - TermFrequency) - 2 * (missing - 1) - n * 0.005;
-                (ownScore > score && !acronym ? weak : strong).Add(g);
+                bool tooShort = typed.Length == 1 && score < SingleLetterScore;     // "y" -> "sys" baru muncul kalau diminta atau sudah dipelajari
+                (tooShort ? rare : ownScore > score && !acronym ? weak : strong).Add(g);
             }
         }
 
-        void AddWords(List<Guess> strong, List<Guess> weak, string typed, string broken, int maxMissing, double ownScore, string p2, string p1)
+        void AddWords(List<Guess> strong, List<Guess> weak, List<Guess> rare, string typed, string broken, int maxMissing, double ownScore, string p2, string p1)
         {
             for (int n = 0; n < words.Words.Count; n++)
             {
@@ -153,12 +194,14 @@ namespace KeyboardMelayang.Suggest
                 int frequency = words.Frequencies[n], missing = w.Length - typed.Length;
                 if (missing < 1 || missing > maxMissing) continue;
                 if (!Fits(typed, w, broken)) continue;
-                if (typed.Length == 1 && frequency < 55 && words.PairScore(p1, w) < CertainPair) continue;     // satu huruf terlalu umum, kecuali "git a"
                 double score = Score(w, frequency, p2, p1);
                 bool lessLikely = ownScore > score;             // yang diketik lebih masuk akal daripada kata ini
-                if (lessLikely && (missing > 2 || Math.Max(score, frequency) < (typed.Length < 3 ? 45 : 35))) continue;
+                // Satu huruf cocok dengan terlalu banyak kata: hanya yang sangat umum, lazim di konteksnya, atau sudah dipelajari.
+                bool hidden = typed.Length == 1
+                    ? Math.Max(score, frequency) < SingleLetterScore && words.PairScore(p1, w) < CertainPair
+                    : lessLikely && (missing > 2 || Math.Max(score, frequency) < (typed.Length < 3 ? 45 : 35));
                 Guess g = new Guess(); g.Word = w; g.Base = frequency; g.Score = score - 2 * (missing - 1);
-                (lessLikely ? weak : strong).Add(g);
+                (hidden ? rare : lessLikely ? weak : strong).Add(g);
             }
         }
 
@@ -189,9 +232,24 @@ namespace KeyboardMelayang.Suggest
             }
         }
 
-        static void TakeBest(List<string> items, List<Guess> guesses)
+        static void TakeRest(Suggestions result, List<Guess> guesses)
+        {
+            Sort(guesses);
+            foreach (Guess g in guesses)
+            {
+                if (result.Items.Count + result.More.Count >= MaxWithMore) return;
+                if (!ContainsWord(result.Items, g.Word) && !ContainsWord(result.More, g.Word)) result.More.Add(g.Word);
+            }
+        }
+
+        static void Sort(List<Guess> guesses)
         {
             guesses.Sort(delegate(Guess a, Guess b) { int c = b.Score.CompareTo(a.Score); return c != 0 ? c : string.CompareOrdinal(a.Word, b.Word); });
+        }
+
+        static void TakeBest(List<string> items, List<Guess> guesses)
+        {
+            Sort(guesses);
             double top = 0;
             foreach (Guess g in guesses) top = Math.Max(top, g.Base);
             foreach (Guess g in guesses)                        // pilihan umum tetap tampil walau hasil belajar condong ke kata lain

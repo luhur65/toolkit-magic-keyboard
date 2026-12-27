@@ -7,6 +7,8 @@ src/
   Suggest/            menebak kata; tidak bergantung pada Windows
     Suggester           mencari dan mengurutkan saran
     WordList            data kata yang ditanam di exe
+    TypoIndex           mencari kata mirip dengan cara SymSpell
+    EditDistance        jarak Damerau-Levenshtein dan penilaian salah ketik
     LearningStore       hasil belajar dari kebiasaan pengguna
     PersonalDictionary  kamus pribadi
     TextBuffer          tiruan teks di sekitar kursor
@@ -33,6 +35,15 @@ tools/                pembuat data, penentu compiler, tanda tangan
 3. `Suggester.Find` menebak dari kata, huruf yang rusak, dan dua kata sebelumnya.
 4. `CaretReader` mencari posisi kursor teks, lalu `SuggestForm` ditampilkan di sana.
 5. Saat saran diterima, `TextBuffer.ReplaceWord` menghitung langkahnya dan `KeyEvents` mengirimkannya.
+
+## Algoritma saran
+
+Ada dua mesin, dijalankan berurutan:
+
+1. **Huruf rusak** (`Suggester.Find`). Mencari kata yang menjadi seperti yang diketik kalau huruf rusaknya dibuang (*subsequence matching*). Urutannya memakai model n-gram: frekuensi kata, kata sebelumnya, lalu kebiasaan pengguna.
+2. **Salah ketik biasa** (`Suggester.Correct`). Hanya kalau mesin pertama kosong dan katanya tidak dikenal. `TypoIndex` mencari kandidat dengan cara SymSpell, `EditDistance` memastikan jaraknya satu, lalu skor kata dikurangi menurut jenis kesalahannya: tertukar dan dobel paling lazim, tombol yang berjauhan paling jarang.
+
+Hasil mesin kedua tidak pernah memakai Tab, karena kata yang tidak dikenal bisa saja nama orang.
 
 ## Aturan yang perlu dijaga
 

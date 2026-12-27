@@ -6,6 +6,7 @@ On-screen keyboard untuk Windows, dibuat untuk keyboard fisik yang sebagian tomb
 
 - **Tombol pengganti**: tombol rusak dipindah ke tombol lain, misalnya F8 = S dan F9 = D. Shift dan Ctrl tetap berlaku.
 - **Saran kata**: "aya" → **saya**, "sumber aya" → **daya**, "kill" → **skill**, "asset 3" → **asset 3D**. Muncul di dekat teks.
+- **Koreksi salah ketik**: "sayq" → **saya**, "tidka" → **tidak**. Ditawarkan setelah spasi, lewat Ctrl+1.
 - **Tahan + huruf**: tahan Alt kanan (atau CapsLock) lalu tekan tombol sehat di dekat tombol yang rusak. Untuk yang tombol rusaknya banyak.
 - **Cek tombol**: tekan semua tombol dua kali, yang tidak merespons langsung ditandai.
 - **Kamus pribadi**: nama, istilah, dan singkatan seperti `tks = terima kasih`.
@@ -26,7 +27,8 @@ Tidak perlu memasang apa pun. Compiler-nya sudah ada di Windows 10 dan 11.
 |---|---|
 | Pengganti (bawaan F8, F9, F10, ...) | Mengetik huruf yang rusak |
 | Tab | Terima saran berwarna kuning. Di terminal hanya untuk perintah yang jelas |
-| Ctrl+1, Ctrl+2, Ctrl+3 | Pilih saran tertentu |
+| Ctrl+1, Ctrl+2, ... | Pilih saran tertentu |
+| Ctrl+0 | Tampilkan kemungkinan lain, sampai 9 kata |
 | Esc | Tutup saran |
 | Ctrl+Alt+K | Tampilkan atau sembunyikan kotak |
 

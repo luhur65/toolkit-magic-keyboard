@@ -28,8 +28,9 @@ namespace KeyboardMelayang.UI
 
         void RefreshKeyHook()
         {
-            bool needed = setup || marks.Count > 0;             // tombol pengganti juga lewat sini, jadi tetap aktif walau Saran mati
-            if (settings.Suggest && BrokenLetters() != "") suggester.Load();
+            bool reading = settings.Suggest && (settings.Correct || BrokenLetters() != "");
+            bool needed = setup || marks.Count > 0 || reading;  // tombol pengganti juga lewat sini, jadi tetap aktif walau Saran mati
+            if (reading) { suggester.Load(); PrepareCorrectionInBackground(); }
             if (needed && !keyHook.Install()) Say("Penangkap tombol tidak bisa aktif di Windows ini.");
             ReleaseHeldModifiers(); swallowed.Clear();
             if (!needed) keyHook.Remove();
