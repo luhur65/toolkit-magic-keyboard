@@ -481,3 +481,10 @@ mesh
 wireframe
 mockup
 storyboard
+git
+npm
+npx
+dnf
+artisan
+compose
+diff

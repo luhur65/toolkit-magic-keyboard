@@ -1,0 +1,27 @@
+# Kata yang wajar sesudah sebuah perintah, supaya "git a" ditebak "git add". Formatnya sama dengan pairs.txt. Disusun untuk project ini.
+git 82 add status 80 commit push pull stash checkout branch merge 77 reset diff log clone fetch rebase restore switch show tag init remote config submodule
+add 60 origin
+push 80 origin
+pull 80 origin
+fetch 80 origin
+origin 84 master 82 main 74 dev develop staging
+branch 78 master main 74 develop staging delete
+checkout 80 master main 74 develop dev staging
+switch 80 master main 74 develop dev staging
+merge 78 master main 74 develop dev staging
+rebase 78 master main 74 develop dev staging
+stash 78 pop list apply drop save show
+remote 80 add 76 set show remove
+npm 82 install run start 78 test build update publish audit init
+yarn 82 add install dev start build
+pnpm 82 add install dev start build
+run 80 dev build start 76 test serve
+composer 82 install update require 78 dump
+artisan 82 serve migrate 76 test tinker
+pip 82 install 78 list show uninstall
+apt 82 install update upgrade 78 search remove
+dnf 82 install update 78 search remove
+docker 82 compose run build ps images exec logs stop start 76 pull push
+compose 82 up down build logs start stop restart
+sudo 80 systemctl apt dnf nano reboot chmod chown docker
+systemctl 82 status restart start stop reload enable disable

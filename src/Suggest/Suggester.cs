@@ -18,6 +18,7 @@ namespace KeyboardMelayang.Suggest
         const int TermFrequency = 48;           // istilah teknis tidak punya data frekuensi; dianggap cukup umum
         const int AcronymFrequency = 80;        // "AW" huruf besar semua = hampir pasti singkatan
         const int AffixMinFrequency = 32;
+        const int CertainPair = 78;             // skor pasangan yang cukup kuat untuk menebak dari satu huruf
         static readonly string[] Prefixes = { "", "di", "se" };
         static readonly string[] Suffixes = { "", "nya", "ku", "mu", "lah", "kan", "kannya" };
 
@@ -139,8 +140,8 @@ namespace KeyboardMelayang.Suggest
                 string w = words.Words[n];
                 int frequency = words.Frequencies[n], missing = w.Length - typed.Length;
                 if (missing < 1 || missing > maxMissing) continue;
-                if (typed.Length == 1 && frequency < 55) break;
                 if (!Fits(typed, w, broken)) continue;
+                if (typed.Length == 1 && frequency < 55 && words.PairScore(p1, w) < CertainPair) continue;     // satu huruf terlalu umum, kecuali "git a"
                 double score = Score(w, frequency, p2, p1);
                 bool lessLikely = ownScore > score;             // yang diketik lebih masuk akal daripada kata ini
                 if (lessLikely && (missing > 2 || Math.Max(score, frequency) < (typed.Length < 3 ? 45 : 35))) continue;
@@ -192,7 +193,7 @@ namespace KeyboardMelayang.Suggest
         double Score(string word, double frequency, string p2, string p1)
         {
             double p = Learning.AdjustWord(Math.Pow(10, frequency / 10 - 9), word);
-            if (p1 != "" && words.IsWord(p1))
+            if (p1 != "" && (words.IsWord(p1) || words.HasPairs(p1)))
             {
                 int pair = words.PairScore(p1, word);
                 p = 0.2 * p + (pair > 0 ? 0.8 * Math.Pow(10, pair / 10.0 - 9) : 0);

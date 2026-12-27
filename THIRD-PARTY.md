@@ -29,6 +29,7 @@ wordfreq sendiri disusun dari data berikut:
 ## Disusun untuk project ini
 
 - `data/terms.txt`: istilah komputer dan singkatan
+- `data/command-pairs.txt`: kata yang wajar sesudah sebuah perintah terminal
 - `data/dimension-words.txt`: kata yang wajar di dekat "3D"
 - `data/hidden.txt`: kata yang tidak ditawarkan sebagai saran
 

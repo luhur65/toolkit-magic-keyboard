@@ -59,6 +59,7 @@ File milik pengguna, semuanya di `%APPDATA%`:
 
 - [Struktur kode](docs/ARSITEKTUR.md)
 - [Tanda tangan digital](docs/TANDA-TANGAN.md)
+- [Merilis program](docs/RILIS.md)
 - [Sumber data pihak ketiga](THIRD-PARTY.md)
 - [Riwayat perubahan](CHANGELOG.md)
 
