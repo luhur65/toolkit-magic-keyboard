@@ -15,9 +15,8 @@ On-screen keyboard untuk Windows, dibuat untuk keyboard fisik yang sebagian tomb
 
 Tidak perlu memasang apa pun. Compiler-nya sudah ada di Windows 10 dan 11.
 
-1. Klik dua kali `build.cmd`. Hasilnya `dist\KeyboardMelayang.exe`.
-2. Klik dua kali `test.cmd` untuk menjalankan tes otomatis.
-3. Opsional: `sign.cmd` untuk tanda tangan digital. Lihat [docs/TANDA-TANGAN.md](docs/TANDA-TANGAN.md).
+1. Klik dua kali `build.cmd`. Tes otomatis dijalankan dulu; kalau semuanya lolos, hasilnya ada di `dist\KeyboardMelayang.exe`.
+2. Opsional: `sign.cmd` untuk tanda tangan digital. Lihat [docs/TANDA-TANGAN.md](docs/TANDA-TANGAN.md).
 
 `KeyboardMelayang.exe` bisa dipindah ke mana saja; tidak butuh file lain.
 
@@ -26,7 +25,7 @@ Tidak perlu memasang apa pun. Compiler-nya sudah ada di Windows 10 dan 11.
 | Tombol | Fungsi |
 |---|---|
 | Pengganti (bawaan F8, F9, F10, ...) | Mengetik huruf yang rusak |
-| Tab | Terima saran berwarna kuning |
+| Tab | Terima saran berwarna kuning. Di terminal hanya untuk perintah yang jelas |
 | Ctrl+1, Ctrl+2, Ctrl+3 | Pilih saran tertentu |
 | Esc | Tutup saran |
 | Ctrl+Alt+K | Tampilkan atau sembunyikan kotak |

@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using KeyboardMelayang.Focus;
 using KeyboardMelayang.Input;
 using KeyboardMelayang.Settings;
 using KeyboardMelayang.Suggest;
 
 namespace KeyboardMelayang.Tests
 {
-    /// <summary>Tes tanpa pustaka luar, supaya bisa dijalankan dengan compiler bawaan Windows (test.cmd).</summary>
+    /// <summary>Tes tanpa pustaka luar, supaya bisa dijalankan dengan compiler bawaan Windows (build.cmd).</summary>
     static class TestRunner
     {
         static int passed, failed;
@@ -84,6 +85,13 @@ namespace KeyboardMelayang.Tests
             Check(s, "sd", "", "mater master");
             Check(s, "sd", "docker compose", "own down");
             Check(s, "sd", "npm run", "ev dev");
+            foreach (string c in new string[] { "c cd", "l ls", "uo sudo", "ocker Docker", "mkir mkdir", "p ps" }) Check(s, "sd", Suggester.CommandStart, c);
+            Check(s, "sd", "cd", "rc src");
+            Equal("c di luar terminal", 0, s.Find("c", "sd", false, "").Items.Count);
+            Equal("add lazim sesudah git", true, s.IsCertainAfter("git", "add")); Equal("skill tidak", false, s.IsCertainAfter("git commit", "skill"));
+            foreach (string t in new string[] { "", "$ ", "ls && ", "cat a | " }) { TextBuffer b = Typed(t + "c"); b.FindWord(); Equal("awal perintah '" + t + "'", true, b.AtCommandStart); }
+            foreach (string t in new string[] { "git ", "cd src/", "echo a " }) { TextBuffer b = Typed(t + "c"); b.FindWord(); Equal("bukan awal '" + t + "'", false, b.AtCommandStart); }
+            Equal("terminal VS Code", true, FocusInfo.IsTerminalClass("xterm-helper-textarea")); Equal("editor", false, FocusInfo.IsTerminalClass("tiptap ProseMirror"));
             Equal("a tanpa konteks", 0, s.Find("a", "sd", false, "").Items.Count);
         }
 

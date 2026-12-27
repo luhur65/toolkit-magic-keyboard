@@ -14,7 +14,7 @@ Rilis di repo private hanya bisa diunduh oleh kolaborator. Supaya orang lain bis
 ## Langkah setiap rilis
 
 1. Naikkan versi di `src/AppInfo.cs` dan catat perubahannya di `CHANGELOG.md`.
-2. Jalankan `build.cmd`, `test.cmd`, lalu `sign.cmd`. Catat SHA256 yang ditampilkan.
+2. Jalankan `build.cmd`, lalu `sign.cmd`. Catat SHA256 yang ditampilkan.
 3. Di repo unduhan, buka **Releases** → **Draft a new release**, dan buat tag seperti `v14.2.0`.
 4. Lampirkan `dist\KeyboardMelayang.exe`, `THIRD-PARTY.md`, dan `licenses\Apache-2.0.txt`. Dua file terakhir wajib karena data katanya memakai lisensi pihak ketiga.
 5. Tulis SHA256-nya di catatan rilis, lalu **Publish release**.

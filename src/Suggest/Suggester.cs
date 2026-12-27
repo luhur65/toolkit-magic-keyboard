@@ -18,7 +18,7 @@ namespace KeyboardMelayang.Suggest
         const int TermFrequency = 48;           // istilah teknis tidak punya data frekuensi; dianggap cukup umum
         const int AcronymFrequency = 80;        // "AW" huruf besar semua = hampir pasti singkatan
         const int AffixMinFrequency = 32;
-        const int CertainPair = 78;             // skor pasangan yang cukup kuat untuk menebak dari satu huruf
+        const int CertainPair = 76;             // skor pasangan yang cukup kuat untuk menebak dari satu huruf
         static readonly string[] Prefixes = { "", "di", "se" };
         static readonly string[] Suffixes = { "", "nya", "ku", "mu", "lah", "kan", "kannya" };
 
@@ -49,6 +49,18 @@ namespace KeyboardMelayang.Suggest
         public bool IsCommon(string word) { Load(); return words.FrequencyOf(word) >= CommonFrequency; }
 
         class Guess { public string Word; public double Score, Base; }
+
+        /// <summary>Konteks khusus untuk awal perintah di terminal, lihat baris "$" di command-pairs.txt.</summary>
+        public const string CommandStart = "$";
+
+        /// <summary>Saran ini memang lazim sesudah kata sebelumnya, misalnya "add" sesudah "git".</summary>
+        public bool IsCertainAfter(string context, string word)
+        {
+            Load();
+            string p2, p1;
+            LearningStore.SplitContext(context, out p2, out p1);
+            return words.PairScore(p1, word.ToLowerInvariant()) >= CertainPair;
+        }
 
         /// <param name="typed">kata yang diketik, huruf kecil</param>
         /// <param name="broken">huruf-huruf yang rusak, misalnya "sd"</param>

@@ -131,6 +131,16 @@ namespace KeyboardMelayang.Suggest
             Word = text.Substring(wordStart, wordEnd - wordStart);
         }
 
+        /// <summary>Word adalah perintahnya sendiri: di awal baris, sesudah prompt ("$ cd"), atau sesudah tanda seperti "&&" dan "|".</summary>
+        public bool AtCommandStart
+        {
+            get
+            {
+                string before = text.Substring(0, wordStart).TrimEnd(' ');
+                return before == "" || (text[wordStart - 1] == ' ' && "$>#%|;&".IndexOf(before[before.Length - 1]) >= 0);
+            }
+        }
+
         /// <summary>Konteks untuk Word: maksimal dua kata sebelumnya.</summary>
         public string Context { get { return ContextAt(wordStart); } }
 

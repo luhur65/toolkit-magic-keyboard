@@ -92,6 +92,10 @@ namespace KeyboardMelayang.Interop
         public static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
         [DllImport("oleacc.dll")]
         public static extern int AccessibleObjectFromWindow(IntPtr hwnd, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out object obj);
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT { public int left; public int top; public int right; public int bottom; }
+        [DllImport("user32.dll")]
+        public static extern bool GetWindowRect(IntPtr hwnd, out RECT r);
         [DllImport("user32.dll")]
         public static extern bool ClientToScreen(IntPtr hwnd, ref POINT pt);
     }

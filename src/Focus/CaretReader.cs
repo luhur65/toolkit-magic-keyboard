@@ -68,9 +68,23 @@ namespace KeyboardMelayang.Focus
             catch (Exception) { return false; }
         }
 
+        // Terminal VS Code menaruh kolom ketiknya jauh di luar layar. Posisi seperti itu dibuang, supaya saran tidak ikut ke sana.
         CaretInfo Read(bool text)
         {
             CaretInfo r = new CaretInfo();
+            Native.RECT w;
+            if (Native.GetWindowRect(Native.GetForegroundWindow(), out w)) r.Window = Rectangle.FromLTRB(w.left, w.top, w.right, w.bottom);
+            Fill(r, text);
+            if (!r.Window.IsEmpty)
+            {
+                if (!r.Caret.IsEmpty && !r.Window.Contains(r.Caret.Location)) { r.Caret = Rectangle.Empty; r.How += " (di luar jendela)"; }
+                if (!r.Field.IsEmpty && !r.Window.IntersectsWith(r.Field)) r.Field = Rectangle.Empty;
+            }
+            return r;
+        }
+
+        void Fill(CaretInfo r, bool text)
+        {
             Native.GUITHREADINFO gi = new Native.GUITHREADINFO();
             gi.size = Marshal.SizeOf(typeof(Native.GUITHREADINFO));
             bool gui = Native.GetGUIThreadInfo(0, ref gi);
@@ -94,19 +108,19 @@ namespace KeyboardMelayang.Focus
                 if (!CaretFrom(h, r) && page != IntPtr.Zero) CaretFrom(page, r);
             }
             // 3. UI Automation
-            if (uia == null || (!text && !r.Caret.IsEmpty)) return r;
+            if (uia == null || (!text && !r.Caret.IsEmpty)) return;
             try
             {
                 IUIAutomationElement el = uia.GetFocusedElement();
-                if (el == null) return r;
+                if (el == null) return;
                 double[] f = el.GetCurrentPropertyValue(30001) as double[];
                 if (f != null && f.Length == 4 && f[3] > 0) r.Field = Box(f[0], f[1], f[2], f[3]);
                 object ro = el.GetCurrentPropertyValue(30046), pw = el.GetCurrentPropertyValue(30019);
-                if ((pw is bool && (bool)pw) || (ro is bool && (bool)ro)) return r;   // password atau halaman baca-saja
+                if ((pw is bool && (bool)pw) || (ro is bool && (bool)ro)) return;   // password atau halaman baca-saja
                 IUIAutomationTextPattern tp = el.GetCurrentPattern(10014) as IUIAutomationTextPattern;
-                if (tp == null) return r;
+                if (tp == null) return;
                 IUIAutomationTextRangeArray sel = tp.GetSelection();
-                if (sel == null || sel.GetLength() < 1) return r;
+                if (sel == null || sel.GetLength() < 1) return;
                 IUIAutomationTextRange at = sel.GetElement(0);
                 if (r.Caret.IsEmpty)
                 {
@@ -118,9 +132,9 @@ namespace KeyboardMelayang.Focus
                         if (b[i + 3] >= 6) { r.Caret = Box(right ? b[i] + b[i + 2] : b[i], b[i + 1], 1, b[i + 3]); r.How = "UIA"; }
                     }
                 }
-                if (!text) return r;
+                if (!text) return;
                 string chosen = at.GetText(40); if (chosen == null) chosen = "";
-                if (chosen.Length >= 40) return r;                 // blok panjang: bukan satu kata
+                if (chosen.Length >= 40) return;                 // blok panjang: bukan satu kata
                 IUIAutomationTextRange pre = at.Clone(); pre.MoveEndpointByUnit(0, 0, -40);
                 string before = pre.GetText(200); if (before == null) before = "";
                 string after = "";
@@ -133,7 +147,6 @@ namespace KeyboardMelayang.Focus
                 r.Before = before; r.After = after;
             }
             catch (Exception) { }
-            return r;
         }
     }
 }
