@@ -1,5 +1,10 @@
 # Riwayat perubahan
 
+## Belum dirilis
+
+### Diubah
+- `sign.cmd` digabung ke `build.cmd`: `.exe` langsung ditandatangani sesudah dibuat.
+
 ## 14.5.0 - 2026-12-27
 
 ### Ditambahkan

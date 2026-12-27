@@ -4,12 +4,11 @@ Tanda tangan digital membuktikan dua hal: siapa penerbit `KeyboardMelayang.exe`,
 
 ## Cara menandatangani
 
-1. Jalankan `build.cmd`.
-2. Jalankan `sign.cmd`.
+Jalankan `build.cmd`. Tanda tangan dibuat otomatis sesudah tes lolos dan `.exe` selesai dibuat.
 
 Saat pertama kali, skrip membuat sertifikat buatan sendiri di penyimpanan sertifikat Windows Anda. Kunci privatnya tidak bisa diekspor dan tidak masuk ke folder project, jadi tidak mungkin ikut terunggah ke GitHub.
 
-Setiap build menghasilkan file baru, jadi tanda tangani ulang sesudah `build.cmd`.
+Kalau penandatanganan gagal, `.exe` tetap jadi dan bisa dipakai, hanya belum bertanda tangan. Hasil build di GitHub Actions juga tidak bertanda tangan, karena sertifikatnya hanya ada di komputer Anda.
 
 Hasilnya bisa dilihat dengan klik kanan `KeyboardMelayang.exe` → **Properties** → **Digital Signatures**.
 
@@ -32,7 +31,7 @@ Periksa syarat dan harganya langsung di situs masing-masing. Reputasi SmartScree
 Kalau sertifikatnya sudah terpasang di Windows:
 
 ```
-sign.cmd -Thumbprint SIDIK_JARI_SERTIFIKAT
+build.cmd -Thumbprint SIDIK_JARI_SERTIFIKAT
 ```
 
 ## Aturan keamanan

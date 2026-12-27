@@ -24,6 +24,18 @@ jobs:
         with:
           name: KeyboardMelayang
           path: dist/KeyboardMelayang.exe
+      # Sesudah unggah, supaya sertifikat sekali pakai dari sini tidak ikut ke file rilis.
+      - name: Uji tanda tangan
+        shell: cmd
+        env:
+          SIGN: 1
+        run: build.cmd
+      - name: Periksa tanda tangan
+        shell: powershell
+        run: |
+          $s = Get-AuthenticodeSignature dist/KeyboardMelayang.exe
+          "Penerbit: $($s.SignerCertificate.Subject), status: $($s.Status)"
+          if ($s.SignerCertificate.Subject -ne 'CN=Keyboard Melayang' -or $s.Status -eq 'HashMismatch') { exit 1 }
 
   # Tag seperti v14.0.0 membuat draf rilis. Tandatangani exe-nya di komputer sendiri sebelum dipublikasikan.
   release:
