@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace KeyboardMelayang.UI
 {
-    enum BarAction { Close, Hide, Fade, Corner, Auto, Mini, AddWord, Suggest, Kbbi, Dictionary, Setup, WipeLearning, Learning, HoldLayer, StartCheck, FinishCheck, CancelCheck }
+    enum BarAction { Close, Hide, Fade, Corner, Auto, Mini, AddWord, Suggest, Kbbi, Dictionary, Setup, WipeLearning, Learning, Correct, HoldLayer, StartCheck, FinishCheck, CancelCheck }
 
     class BarButton { public BarAction Action; public string Text; public bool On; public RectangleF Bounds; }
 
@@ -31,6 +31,7 @@ namespace KeyboardMelayang.UI
                 AddButton(BarAction.Setup, "Selesai", true);
                 AddButton(BarAction.WipeLearning, "Hapus data", false);
                 AddButton(BarAction.Learning, "Belajar", suggester.Learning.Enabled);
+                AddButton(BarAction.Correct, "Koreksi", settings.Correct);
                 AddButton(BarAction.HoldLayer, hold.Name + "+huruf", hold.Enabled);
                 AddButton(BarAction.StartCheck, "Cek tombol", false);
                 return;
@@ -83,6 +84,10 @@ namespace KeyboardMelayang.UI
                 case BarAction.HoldLayer:
                     hold.Next(); hold.Rebuild(keys); RefreshKeyHook();
                     Say(!hold.Enabled ? "Mode tahan+huruf mati." : "Tahan " + hold.Name + ", lalu tekan tombol bertanda kuning di bawah.");
+                    break;
+                case BarAction.Correct:
+                    settings.Correct = !settings.Correct; RefreshKeyHook();
+                    Say(settings.Correct ? "Koreksi salah ketik: aktif. Muncul setelah spasi, terima dengan Ctrl+1." : "Koreksi salah ketik: mati.");
                     break;
                 case BarAction.Learning:
                     suggester.Learning.Enabled = !suggester.Learning.Enabled;

@@ -131,6 +131,9 @@ namespace KeyboardMelayang.Suggest
             Word = text.Substring(wordStart, wordEnd - wordStart);
         }
 
+        /// <summary>Word sudah selesai ditulis: diikuti spasi atau tanda baca, atau dibaca dari aplikasi, bukan sedang diketik.</summary>
+        public bool WordIsFinished { get { return Tail != "" || wordStart < seeded; } }
+
         /// <summary>Word adalah perintahnya sendiri: di awal baris, sesudah prompt ("$ cd"), atau sesudah tanda seperti "&&" dan "|".</summary>
         public bool AtCommandStart
         {

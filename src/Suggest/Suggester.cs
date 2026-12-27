@@ -22,6 +22,8 @@ namespace KeyboardMelayang.Suggest
         const int TermFrequency = 48;           // istilah teknis tidak punya data frekuensi; dianggap cukup umum
         const int AcronymFrequency = 80;        // "AW" huruf besar semua = hampir pasti singkatan
         const int AffixMinFrequency = 32;
+        const int CorrectionMinLength = 4;
+        const double CorrectionMinScore = 33;
         const int SingleLetterScore = 55;       // syarat menebak dari satu huruf
         const int CertainPair = 76;             // skor pasangan yang cukup kuat untuk menebak dari satu huruf
         static readonly string[] Prefixes = { "", "di", "se" };
@@ -30,6 +32,7 @@ namespace KeyboardMelayang.Suggest
         public readonly PersonalDictionary Personal;
         public readonly LearningStore Learning;
         WordList words;                         // dimuat saat pertama dibutuhkan
+        volatile TypoIndex typos;               // diisi PrepareCorrection(); selama belum siap, tidak ada koreksi
 
         public Suggester(PersonalDictionary personal, string learningFile)
         {
@@ -93,6 +96,37 @@ namespace KeyboardMelayang.Suggest
             if (result.Items.Count == 0 && strong.Count == 0) { result.Weak = true; strong = weak; }
             TakeBest(result.Items, strong);
             TakeRest(result, rare);
+            return result;
+        }
+
+        /// <summary>Buat indeks untuk Correct(). Perlu sepersekian detik, jadi panggil dari thread latar belakang sesudah Load().</summary>
+        public void PrepareCorrection()
+        {
+            Load();
+            if (typos == null) typos = new TypoIndex(words.Words);
+        }
+
+        /// <summary>
+        /// Koreksi salah ketik biasa: "sayq" -> "saya", "tidka" -> "tidak". Hanya untuk kata yang tidak dikenal,
+        /// dan selalu Weak, supaya nama orang atau kata asing tidak terganti tanpa sengaja.
+        /// </summary>
+        public Suggestions Correct(string typed, string context)
+        {
+            Load();
+            Suggestions result = new Suggestions(); result.Weak = true;
+            TypoIndex index = typos;
+            if (index == null || typed.Length < CorrectionMinLength || !TextBuffer.IsPlainWord(typed) || IsKnown(typed)) return result;
+            string p2, p1;
+            LearningStore.SplitContext(context, out p2, out p1);
+            List<Guess> guesses = new List<Guess>();
+            foreach (string word in index.Find(typed))
+            {
+                double frequency = words.FrequencyOf(word), penalty = EditDistance.Penalty(typed, word);
+                if (frequency - penalty < CorrectionMinScore) continue;                 // terlalu jarang untuk diyakini
+                Guess g = new Guess(); g.Word = word; g.Base = frequency - penalty; g.Score = Score(word, frequency, p2, p1) - penalty;
+                guesses.Add(g);
+            }
+            TakeBest(result.Items, guesses);
             return result;
         }
 

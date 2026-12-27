@@ -1,5 +1,11 @@
 # Riwayat perubahan
 
+## 14.5.0 - 2026-12-27
+
+### Ditambahkan
+- Koreksi salah ketik biasa: "sayq" menjadi "saya", "tidka" menjadi "tidak". Muncul setelah spasi, diterima dengan Ctrl+1, dan bisa dimatikan lewat tombol Koreksi di menu Atur.
+- Dengan itu, saran kata juga berfungsi untuk keyboard yang semua tombolnya normal.
+
 ## 14.4.0 - 2026-12-27
 
 ### Ditambahkan

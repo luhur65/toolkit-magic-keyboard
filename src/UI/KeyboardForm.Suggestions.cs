@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Threading;
 using System.Windows.Forms;
 using KeyboardMelayang.Focus;
 using KeyboardMelayang.Input;
@@ -21,7 +22,7 @@ namespace KeyboardMelayang.UI
         Suggestions found = new Suggestions();
         string numberPhrase;                                    // "3D design" kalau sedang ditawarkan
         string dismissed = "";                                  // kata yang sarannya ditutup atau baru diterima
-        bool guessQueued, inPassword, inTerminal;
+        bool guessQueued, inPassword, inTerminal, correctionRequested;
         DateTime focusCheckedAt = DateTime.MinValue;
         IntPtr typingWindow = IntPtr.Zero;
         int edits, seedEdits, caretRequest;                     // jawaban CaretReader hanya dipakai kalau belum ada ketikan baru
@@ -38,7 +39,20 @@ namespace KeyboardMelayang.UI
             return s;
         }
 
-        bool Guessing { get { return settings.Suggest && keyHook.Active && BrokenLetters() != ""; } }
+        bool Guessing { get { return settings.Suggest && keyHook.Active && (settings.Correct || BrokenLetters() != ""); } }
+
+        // Kosakatanya sudah dimuat saat ini dipanggil, jadi thread ini hanya membaca.
+        void PrepareCorrectionInBackground()
+        {
+            if (correctionRequested || !settings.Correct) return;
+            correctionRequested = true;
+            Thread t = new Thread(delegate()
+            {
+                try { suggester.PrepareCorrection(); }
+                catch (Exception e) { probe.Write("koreksi salah ketik tidak tersedia: " + e.GetType().Name); }
+            });
+            t.IsBackground = true; t.Priority = ThreadPriority.BelowNormal; t.Start();
+        }
 
         // ---------- mengikuti ketikan ----------
         void ForgetText() { edits++; typed.Clear(); dismissed = ""; HidePopup(); }
@@ -227,6 +241,7 @@ namespace KeyboardMelayang.UI
             found = suggester.Find(word.ToLowerInvariant(), BrokenLetters(), allCaps, context);
             // Di terminal, Tab dipakai untuk melengkapi nama file. Hanya perintah yang jelas yang boleh memakainya; sisanya Ctrl+1.
             if (inTerminal && found.Items.Count > 0 && !suggester.IsCertainAfter(context, found.Items[0])) found.Weak = true;
+            if (found.Items.Count == 0 && CanCorrect(word)) found = suggester.Correct(word.ToLowerInvariant(), context);
             bool lowerCase = inTerminal && word == word.ToLowerInvariant();         // perintah: "docker", bukan "Docker"
             foreach (List<string> list in new List<string>[] { found.Items, found.More })
                 for (int i = 0; i < list.Count; i++) list[i] = lowerCase ? list[i].ToLowerInvariant() : MatchCase(list[i], word, allCaps);
@@ -246,6 +261,13 @@ namespace KeyboardMelayang.UI
             if (!ambiguous) { found.Items.Insert(0, numberPhrase); found.Weak = false; }
             else { found.Weak |= found.Items.Count == 0; found.Items.Add(numberPhrase); }       // jangan menggeser saran utama
             if (found.Items.Count > 3) found.Items.RemoveAt(ambiguous ? 2 : 3);
+        }
+
+        // Koreksi salah ketik baru ditawarkan setelah katanya selesai, supaya tidak muncul di tengah mengetik.
+        // Tidak di terminal (nama file), dan tidak lagi untuk kata yang berkali-kali dibiarkan.
+        bool CanCorrect(string word)
+        {
+            return settings.Correct && !inTerminal && typed.WordIsFinished && Counter.Get(unknownWords, word.ToLowerInvariant()) < NewWordRepeats;
         }
 
         void ShowFirstRare()

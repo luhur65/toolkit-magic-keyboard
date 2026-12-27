@@ -6,6 +6,7 @@ On-screen keyboard untuk Windows, dibuat untuk keyboard fisik yang sebagian tomb
 
 - **Tombol pengganti**: tombol rusak dipindah ke tombol lain, misalnya F8 = S dan F9 = D. Shift dan Ctrl tetap berlaku.
 - **Saran kata**: "aya" → **saya**, "sumber aya" → **daya**, "kill" → **skill**, "asset 3" → **asset 3D**. Muncul di dekat teks.
+- **Koreksi salah ketik**: "sayq" → **saya**, "tidka" → **tidak**. Ditawarkan setelah spasi, lewat Ctrl+1.
 - **Tahan + huruf**: tahan Alt kanan (atau CapsLock) lalu tekan tombol sehat di dekat tombol yang rusak. Untuk yang tombol rusaknya banyak.
 - **Cek tombol**: tekan semua tombol dua kali, yang tidak merespons langsung ditandai.
 - **Kamus pribadi**: nama, istilah, dan singkatan seperti `tks = terima kasih`.

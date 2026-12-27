@@ -36,3 +36,8 @@ wordfreq sendiri disusun dari data berikut:
 ## Tidak dipakai
 
 Isi KBBI tidak disalin ke project ini. Tombol **KBBI** hanya membuka halaman kata di situs resminya, <https://kbbi.kemendikdasmen.go.id>.
+
+## Ide algoritma (tanpa menyalin kode)
+
+- **SymSpell** (Wolf Garbe, https://github.com/wolfgarbe/SymSpell): cara mencari kata mirip dengan menghapus huruf di kedua sisi. `TypoIndex.cs` ditulis sendiri dari ide itu.
+- **Jarak Damerau-Levenshtein** (Frederick J. Damerau dan Vladimir Levenshtein): `EditDistance.cs` ditulis sendiri.

@@ -27,6 +27,8 @@ namespace KeyboardMelayang.Tests
                 Run("Kata yang sudah benar", KeepsCorrectWords);
                 Run("Angka dan 3D", HandlesNumbers);
                 Run("Huruf ganda yang hilang", FindsDoubleLetters);
+                Run("Jarak Damerau-Levenshtein", MeasuresDistance);
+                Run("Koreksi salah ketik", CorrectsTypos);
                 Run("Belajar", Learns);
                 Run("Kamus pribadi", ReadsPersonalDictionary);
                 Run("Penyangga teks", TracksText);
@@ -125,6 +127,36 @@ namespace KeyboardMelayang.Tests
             Equal("sesudah dipilih sekali", "sys", First(s.Find("y", "sd", false, "")));
             Suggestions all = s.Find("i", "sd", false, ""); int n = all.Items.Count + all.More.Count; all.Expand();
             Equal("daftar lengkap", n, all.Items.Count); Equal("paling banyak 9", true, n <= 9);
+        }
+
+        static void MeasuresDistance()
+        {
+            foreach (string c in new string[] { "saya saya 0", "sayq saya 1", "tidka tidak 1", "sayaa saya 1", "bsa bisa 1", "kitten sitting 3", "a abc 2" })
+            {
+                string[] p = c.Split(' ');
+                Equal(p[0] + " ke " + p[1], int.Parse(p[2]), EditDistance.Damerau(p[0], p[1]));
+                Equal(p[1] + " ke " + p[0], int.Parse(p[2]), EditDistance.Damerau(p[1], p[0]));
+            }
+            Equal("Q dan A bersebelahan", true, EditDistance.AreNeighbors('q', 'a')); Equal("Q dan P tidak", false, EditDistance.AreNeighbors('q', 'p'));
+            Equal("tombol sebelah lebih lazim", true, EditDistance.Penalty("sayq", "saya") < EditDistance.Penalty("sayp", "saya"));
+            Equal("tertukar lebih lazim daripada kurang", true, EditDistance.Penalty("tidka", "tidak") < EditDistance.Penalty("tdak", "tidak"));
+        }
+
+        static void CorrectsTypos()
+        {
+            Suggester s = NewSuggester();
+            Equal("belum siap", 0, s.Correct("sayq", "").Items.Count);
+            s.PrepareCorrection();
+            foreach (string c in new string[] { "sayq saya", "tidka tidak", "sayaa saya", "dengna dengan", "membli membeli", "programm program", "bandunh bandung" })
+            {
+                Suggestions r = s.Correct(c.Split(' ')[0], "");
+                Equal(c.Split(' ')[0], c.Split(' ')[1], First(r)); Equal("hanya Ctrl+1", true, r.Weak);
+            }
+            Equal("kata dikenal dibiarkan", 0, s.Correct("saya", "").Items.Count);
+            Equal("terlalu pendek", 0, s.Correct("sya", "").Items.Count);
+            Equal("nama dibiarkan", 0, s.Correct("zulkifli", "").Items.Count);
+            s.Personal.Add("sayq");
+            Equal("kamus pribadi dihormati", 0, s.Correct("sayq", "").Items.Count);
         }
 
         static void HandlesNumbers()
@@ -246,13 +278,13 @@ namespace KeyboardMelayang.Tests
             Predicate<string> anyId = delegate(string id) { return id != "palsu"; };
             UserSettings a = new UserSettings(), b = new UserSettings();
             a.Location = new Point(10, 20); a.FullSize = new Size(720, 288); a.MiniSize = new Size(324, 93); a.Mini = true; a.Auto = false;
-            a.Corner = 2; a.OpacityPercent = 80; a.Hold = HoldKey.CapsLock; a.HoldChosenByUser = true; a.Learning = false; a.Marks["s"] = 0x77;
+            a.Corner = 2; a.OpacityPercent = 80; a.Hold = HoldKey.CapsLock; a.HoldChosenByUser = true; a.Learning = false; a.Correct = false; a.Marks["s"] = 0x77;
             string file = NewFile();
             Equal("belum ada file", false, b.Load(file, anyId));
             a.Save(file);
             Equal("terbaca", true, b.Load(file, anyId));
             Equal("posisi", a.Location, b.Location); Equal("mini", true, b.Mini); Equal("auto", false, b.Auto); Equal("sudut", 2, b.Corner);
-            Equal("transparansi", 80, b.OpacityPercent); Equal("tahan", HoldKey.CapsLock, b.Hold); Equal("belajar", false, b.Learning); Equal("tanda", 0x77, b.Marks["s"]);
+            Equal("transparansi", 80, b.OpacityPercent); Equal("tahan", HoldKey.CapsLock, b.Hold); Equal("belajar", false, b.Learning); Equal("koreksi", false, b.Correct); Equal("tanda", 0x77, b.Marks["s"]);
             b.ReadLine("mark\tpalsu\t1", anyId); b.ReadLine("rusak", anyId); b.ReadLine("corner\tabc\t0", anyId);
             Equal("baris rusak diabaikan", 1, b.Marks.Count); Equal("sudut tetap", 2, b.Corner);
         }
