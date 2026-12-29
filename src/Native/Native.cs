@@ -70,6 +70,7 @@ namespace KeyboardMelayang.Interop
         public struct MSLL { public int x; public int y; public uint data; public uint flags; public uint time; public IntPtr extra; }
         [DllImport("user32.dll")]
         public static extern IntPtr WindowFromPoint(POINT p);
+        [DllImport("user32.dll")] public static extern bool GetWindowBand(IntPtr window, out uint band);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         public static extern int GetClassName(IntPtr h, StringBuilder s, int max);
         [DllImport("user32.dll")]
