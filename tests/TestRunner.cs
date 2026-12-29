@@ -35,6 +35,7 @@ namespace KeyboardMelayang.Tests
                 Run("Penyangga teks", TracksText);
                 Run("Mode tahan+huruf", MapsHoldLayer);
                 Run("Cek tombol", ChecksKeys);
+                Run("Panel pencarian Windows", AvoidsShellPanel);
                 Run("Pengaturan", RoundTripsSettings);
             }
             finally { Directory.Delete(folder, true); }
@@ -302,6 +303,24 @@ namespace KeyboardMelayang.Tests
             }
             Equal("yang rusak", 1, c.Missing().Count); Equal("namanya", "s", c.Missing()[0].Id);
             Equal("tidak perlu kepastian", false, c.NeedsConfirmation());
+        }
+
+        static void AvoidsShellPanel()
+        {
+            Size s = new Size(110, 104); Rectangle none = Rectangle.Empty;
+            Rectangle area = new Rectangle(0, 0, 1366, 728), left = Rectangle.FromLTRB(48, 88, 808, 768), line = new Rectangle(122, 740, 1, 20);
+            Equal("Windows 10: di samping kanan", new Point(814, 624), ShellPanel.Beside(s, line, left, area, none));
+            Rectangle box = new Rectangle(638, 432, 720, 288);
+            Point p = ShellPanel.Beside(s, line, left, area, box);
+            Equal("tidak menutupi kotak keyboard", false, box.IntersectsWith(new Rectangle(p, s))); Equal("tetap di luar panel", false, left.IntersectsWith(new Rectangle(p, s)));
+
+            Rectangle wide = new Rectangle(0, 0, 1920, 1032), middle = Rectangle.FromLTRB(560, 280, 1360, 1020), top = new Rectangle(660, 310, 1, 20);
+            Equal("Windows 11: tepat di atas panel", new Point(660, 170), ShellPanel.Beside(s, top, middle, wide, none));
+            Rectangle small = new Rectangle(0, 0, 1024, 720);
+            p = ShellPanel.Beside(s, new Rectangle(224, 80, 1, 20), Rectangle.FromLTRB(150, 26, 1000, 720), small, none);
+            Equal("layar sempit: sisi kiri", new Point(34, 80), p);
+            p = ShellPanel.Beside(s, line, small, small, none);
+            Equal("tidak muat: tetap di layar", true, small.Contains(new Rectangle(p, s)));
         }
 
         static void RoundTripsSettings()

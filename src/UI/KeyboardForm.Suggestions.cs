@@ -69,7 +69,10 @@ namespace KeyboardMelayang.UI
         void ForgetIfWindowChanged()
         {
             IntPtr window = Native.GetForegroundWindow();
-            if (window != typingWindow) { typingWindow = window; caret = new CaretInfo(); ForgetText(); }
+            if (window == typingWindow) return;
+            bool samePanel = ShellPanel.Is(window) && ShellPanel.Is(typingWindow);      // mengetik di menu Start langsung pindah ke Pencarian, teksnya ikut
+            typingWindow = window; caret = new CaretInfo();
+            if (!samePanel) ForgetText();
         }
 
         // Fokus bisa pindah tanpa klik: halaman berganti sesudah login, atau terminal dibuka dengan pintasan.
@@ -324,20 +327,25 @@ namespace KeyboardMelayang.UI
 
         void ShowPopup()
         {
-            Size s = popup.SetItems(found.Items, found.Weak, found.More.Count > 0);
-            if (popup.Visible) popup.Bounds = new Rectangle(PopupLocation(s), s);   // langsung perbarui, posisi tepatnya menyusul
+            if (popup.Visible) FitPopup();                      // langsung perbarui, posisi tepatnya menyusul
             caretRequest = caretReader.Request(false);
             caretTimeout.Stop(); caretTimeout.Start();
         }
 
         void HidePopup() { found = new Suggestions(); caretTimeout.Stop(); if (popup.Visible) popup.Hide(); }
 
+        void FitPopup()
+        {
+            Rectangle panel = ShellPanel.Current();
+            Size s = popup.SetItems(found.Items, found.Weak, found.More.Count > 0, !panel.IsEmpty);
+            popup.Bounds = new Rectangle(PopupLocation(s, panel), s);
+        }
+
         void PlacePopup()
         {
             caretTimeout.Stop();
             if (found.Items.Count == 0) return;
-            Size s = popup.SetItems(found.Items, found.Weak, found.More.Count > 0);
-            popup.Bounds = new Rectangle(PopupLocation(s), s);
+            FitPopup();
             if (!popup.Visible) popup.Show();
             Native.KeepOnTop(popup.Handle);
         }
@@ -354,7 +362,7 @@ namespace KeyboardMelayang.UI
         }
 
         // Selalu di dekat teks: kursor teks, lalu kolomnya, lalu tempat klik terakhir. Tidak pernah menutupi kotak keyboard.
-        Point PopupLocation(Size s)
+        Point PopupLocation(Size s, Rectangle panel)
         {
             Rectangle line;
             if (!caret.Caret.IsEmpty) line = caret.Caret;
@@ -363,6 +371,7 @@ namespace KeyboardMelayang.UI
             else if (caret.Window.IsEmpty || caret.Window.Contains(lastClick)) line = new Rectangle(lastClick.X, lastClick.Y - 12, 1, 24);
             else line = new Rectangle(caret.Window.X + caret.Window.Width / 3, caret.Window.Bottom - 90, 1, 24);      // belum pernah diklik: bagian bawah jendelanya
             Rectangle area = Screen.FromRectangle(line).WorkingArea;
+            if (!panel.IsEmpty) return ShellPanel.Beside(s, line, panel, area, Visible ? Bounds : Rectangle.Empty);
             Point p = new Point(Math.Max(area.Left, Math.Min(line.X, area.Right - s.Width)), line.Bottom + 6);
             bool blocked = p.Y + s.Height > area.Bottom || (Visible && new Rectangle(p, s).IntersectsWith(Bounds));
             if (blocked) p.Y = line.Top - s.Height - 6;

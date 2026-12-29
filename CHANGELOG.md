@@ -1,5 +1,10 @@
 # Riwayat perubahan
 
+## 14.6.1 - 2026-12-30
+
+### Diperbaiki
+- Saran kata tidak terlihat di Pencarian Windows dan menu Start. Windows menaruh panel itu di atas semua program biasa, jadi sarannya sekarang tampil di samping atau di atas panel.
+
 ## 14.6.0 - 2026-12-28
 
 ### Ditambahkan
