@@ -15,7 +15,10 @@ public static class W {
  public static string Info(IntPtr h){ var s=new StringBuilder(99); GetClassName(h,s,99); uint b=0,p; bool ok=GetWindowBand(h,out b); GetWindowThreadProcessId(h,out p); R r; GetWindowRect(h,out r); string n=""; try{n=System.Diagnostics.Process.GetProcessById((int)p).ProcessName;}catch{} return n+" kelas="+s+" band="+ok+":"+b+" rect="+r.l+","+r.t+","+r.r+","+r.b+" tampil="+IsWindowVisible(h); }
 }
 "@
-function Shot($n) { $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$pwd\shots\$n.png"); $g.Dispose() }
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+function Isi { try { $e=[Windows.Automation.AutomationElement]::FocusedElement; $p=$e.GetCurrentPattern([Windows.Automation.TextPattern]::Pattern); $sel=$p.GetSelection(); "   isi: [" + $p.DocumentRange.GetText(99) + "] terpilih: [" + $(if($sel.Length){$sel[0].GetText(99)}) + "]" } catch { "   isi: gagal " + $_.Exception.Message } }
+function Ctrl1 { [W]::keybd_event(0x11,0,0,[IntPtr]::Zero); [W]::Tap(0x31); [W]::keybd_event(0x11,0,2,[IntPtr]::Zero) }
+function Shot($n) { $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$pwd\shots\$n.png"); $g.Dispose(); $j=New-Object Drawing.Bitmap $i,([int]($b.Width*0.6)),([int]($b.Height*0.6)); $m=New-Object IO.MemoryStream; $j.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); $t=[Convert]::ToBase64String($m.ToArray()); for($k=0;$k -lt $t.Length;$k+=4000){ Write-Host ("IMG|$n|"+$t.Substring($k,[Math]::Min(4000,$t.Length-$k))) } }
 function Say($n) { "$n -> depan: " + [W]::Info([W]::GetForegroundWindow()); $h=[W]::FindWindow([NullString]::Value,'Saran'); "   saran: " + $(if($h -ne [IntPtr]::Zero){[W]::Info($h)}else{'tidak ada'}); Shot $n }
 mkdir shots -Force | Out-Null
 "OS " + [Environment]::OSVersion.Version + " layar " + [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -24,10 +27,13 @@ if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process e
 $f = Join-Path $env:APPDATA 'KeyboardMelayang.txt'
 "mini`t324`t93`r`nfull`t720`t288`r`nmode`t0`t100`r`nsaran`t1`t0`r`ncorner`t0`t0`r`nmark`ts`t119`r`nmark`td`t120" | Set-Content $f -Encoding ascii
 Start-Process dist\KeyboardMelayang.exe; Start-Sleep 6; Say 'awal'
-[W]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [W]::Tap(0x53); [W]::keybd_event(0x5B,0,2,[IntPtr]::Zero); Start-Sleep 6; Say 'cari-terbuka'
-foreach($c in 'ETING'.ToCharArray()){ [W]::Tap([byte]$c) }; Start-Sleep 2; Say 'cari-eting'
-[W]::Tap(9); Start-Sleep 2; Say 'cari-tab'
-[W]::Tap(27); [W]::Tap(27); Start-Sleep 1
-[W]::Tap(0x5B); Start-Sleep 4; Say 'start-terbuka'
-foreach($c in 'ETING'.ToCharArray()){ [W]::Tap([byte]$c) }; Start-Sleep 2; Say 'start-eting'
+
+function Buka { [W]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [W]::Tap(0x53); [W]::keybd_event(0x5B,0,2,[IntPtr]::Zero); Start-Sleep 5 }
+function Ketik($t) { foreach($c in $t.ToCharArray()){ [W]::Tap([byte]$c) }; Start-Sleep 3 }
+function Tutup { [W]::Tap(27); Start-Sleep 1; [W]::Tap(27); Start-Sleep 2 }
+Buka; Ketik 'ETING'; Say 'eting'; Isi; [W]::Tap(9); Start-Sleep 2; '   sesudah Tab:'; Isi; Tutup
+Buka; Ketik 'NOTEPA'; Say 'notepa'; Isi; Tutup
+Buka; Ketik 'EKTOP'; Say 'ektop'; Isi; [W]::Tap(9); Start-Sleep 2; '   sesudah Tab:'; Isi; Tutup
+Buka; Ketik 'TERIMA '; Say 'terima'; Isi; Ctrl1; Start-Sleep 2; '   sesudah Ctrl+1:'; Isi; Tutup
+[W]::Tap(0x5B); Start-Sleep 4; Say 'start'; Ketik 'ETING'; Say 'start-eting'; Isi; [W]::Tap(9); Start-Sleep 2; '   sesudah Tab:'; Isi; Tutup
 Get-Content (Join-Path $env:APPDATA 'KeyboardMelayang-log.txt')
