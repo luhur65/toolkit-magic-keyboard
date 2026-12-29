@@ -1,57 +1,24 @@
-name: Build
-
+name: Uji pencarian (sementara)
 on:
   push:
-    branches: [master]
-    tags: ['v*']
-  pull_request:
-
+    branches: [uji-pencarian-sementara]
 permissions:
   contents: read
-
 jobs:
-  build:
-    runs-on: windows-latest
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Tes dan kompilasi
-        shell: cmd
+      - shell: cmd
         run: build.cmd
-      - name: Uji buka program
-        shell: powershell
-        run: ./tests/smoke.ps1
+      - shell: powershell
+        run: ./tests/search-probe.ps1
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: KeyboardMelayang
-          path: dist/KeyboardMelayang.exe
-      # Sesudah unggah, supaya sertifikat sekali pakai dari sini tidak ikut ke file rilis.
-      - name: Uji tanda tangan
-        shell: cmd
-        env:
-          SIGN: 1
-        run: build.cmd
-      - name: Periksa tanda tangan
-        shell: powershell
-        run: |
-          $s = Get-AuthenticodeSignature dist/KeyboardMelayang.exe
-          "Penerbit: $($s.SignerCertificate.Subject), status: $($s.Status)"
-          if ($s.SignerCertificate.Subject -ne 'CN=Keyboard Melayang' -or $s.Status -eq 'HashMismatch') { exit 1 }
-
-  # Tag seperti v14.0.0 membuat draf rilis. Tandatangani exe-nya di komputer sendiri sebelum dipublikasikan.
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: KeyboardMelayang
-      - name: Buat draf rilis
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          sha256sum KeyboardMelayang.exe > SHA256.txt
-          gh release create "$TAG" KeyboardMelayang.exe SHA256.txt --repo "$GITHUB_REPOSITORY" --draft --title "Keyboard Melayang $TAG" --generate-notes
+          name: shots-${{ matrix.os }}
+          path: shots
