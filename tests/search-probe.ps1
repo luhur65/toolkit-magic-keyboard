@@ -16,7 +16,8 @@ public static class W {
 }
 "@
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-function Isi { try { $e=[Windows.Automation.AutomationElement]::FocusedElement; $p=$e.GetCurrentPattern([Windows.Automation.TextPattern]::Pattern); $sel=$p.GetSelection(); "   isi: [" + $p.DocumentRange.GetText(99) + "] terpilih: [" + $(if($sel.Length){$sel[0].GetText(99)}) + "]" } catch { "   isi: gagal " + $_.Exception.Message } }
+function Combo($k) { [W]::keybd_event(0x11,0,0,[IntPtr]::Zero); [W]::Tap($k); [W]::keybd_event(0x11,0,2,[IntPtr]::Zero); Start-Sleep -Milliseconds 400 }
+function Isi { [Windows.Forms.Clipboard]::Clear(); Combo 0x41; Combo 0x43; "   isi: [" + [Windows.Forms.Clipboard]::GetText() + "]" }
 function Ctrl1 { [W]::keybd_event(0x11,0,0,[IntPtr]::Zero); [W]::Tap(0x31); [W]::keybd_event(0x11,0,2,[IntPtr]::Zero) }
 function Shot($n) { $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$pwd\shots\$n.png"); $g.Dispose(); $j=New-Object Drawing.Bitmap $i,([int]($b.Width*0.6)),([int]($b.Height*0.6)); $m=New-Object IO.MemoryStream; $j.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); $t=[Convert]::ToBase64String($m.ToArray()); for($k=0;$k -lt $t.Length;$k+=4000){ Write-Host ("IMG|$n|"+$t.Substring($k,[Math]::Min(4000,$t.Length-$k))) } }
 function Say($n) { "$n -> depan: " + [W]::Info([W]::GetForegroundWindow()); $h=[W]::FindWindow([NullString]::Value,'Saran'); "   saran: " + $(if($h -ne [IntPtr]::Zero){[W]::Info($h)}else{'tidak ada'}); Shot $n }
@@ -31,9 +32,10 @@ Start-Process dist\KeyboardMelayang.exe; Start-Sleep 6; Say 'awal'
 function Buka { [W]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [W]::Tap(0x53); [W]::keybd_event(0x5B,0,2,[IntPtr]::Zero); Start-Sleep 5 }
 function Ketik($t) { foreach($c in $t.ToCharArray()){ [W]::Tap([byte]$c) }; Start-Sleep 3 }
 function Tutup { [W]::Tap(27); Start-Sleep 1; [W]::Tap(27); Start-Sleep 2 }
-Buka; Ketik 'ETING'; Say 'eting'; Isi; [W]::Tap(9); Start-Sleep 2; '   sesudah Tab:'; Isi; Tutup
-Buka; Ketik 'NOTEPA'; Say 'notepa'; Isi; Tutup
-Buka; Ketik 'EKTOP'; Say 'ektop'; Isi; [W]::Tap(9); Start-Sleep 2; '   sesudah Tab:'; Isi; Tutup
-Buka; Ketik 'TERIMA '; Say 'terima'; Isi; Ctrl1; Start-Sleep 2; '   sesudah Ctrl+1:'; Isi; Tutup
-[W]::Tap(0x5B); Start-Sleep 4; Say 'start'; Ketik 'ETING'; Say 'start-eting'; Isi; [W]::Tap(9); Start-Sleep 2; '   sesudah Tab:'; Isi; Tutup
+Buka; Ketik 'EKTOP'; Say 'ektop'; [W]::Tap(9); Start-Sleep 2; Shot 'ektop-tab'; '   ektop + Tab'; Isi; Tutup
+Buka; Ketik 'TERIMA '; Say 'terima'; Ctrl1; Start-Sleep 2; '   terima + Ctrl+1'; Isi; Tutup
+Buka; Ketik 'NOTEPA'; Shot 'notepa'; [W]::Tap(8); Start-Sleep 1; Shot 'notepa-bs'; '   notepa + 1 Backspace'; Isi; Tutup
+Buka; Ketik 'NOTEPA'; [W]::keybd_event(0x2E,0,1,[IntPtr]::Zero); [W]::keybd_event(0x2E,0,3,[IntPtr]::Zero); Start-Sleep 1; [W]::Tap(8); Start-Sleep 1; '   notepa + Delete + 1 Backspace'; Isi; Tutup
+Buka; Ketik 'WORPA'; Say 'worpa'; Ctrl1; Start-Sleep 2; '   worpa + Ctrl+1'; Isi; Tutup
+[W]::Tap(0x5B); Start-Sleep 4; Ketik 'EKTOP'; Say 'start-ektop'; [W]::Tap(9); Start-Sleep 2; '   start: ektop + Tab'; Isi; Tutup
 Get-Content (Join-Path $env:APPDATA 'KeyboardMelayang-log.txt')
