@@ -21,20 +21,23 @@ namespace KeyboardMelayang.UI
         string ShortcutOf(int i) { return more && i == items.Length - 1 ? "Ctrl+0" : i == 0 ? (weak ? "Ctrl+1" : "Tab") : (weak ? "" : "Ctrl+") + (i + 1); }
 
         /// <summary>Ganti isinya. Mengembalikan ukuran yang dibutuhkan.</summary>
-        public Size SetItems(List<string> words, bool isWeak, bool hasMore)
+        /// <param name="vertical">disusun ke bawah, supaya muat di samping panel pencarian Windows</param>
+        public Size SetItems(List<string> words, bool isWeak, bool hasMore, bool vertical)
         {
             List<string> list = new List<string>(words);
             if (hasMore) list.Add("\u2026");
             items = list.ToArray(); weak = isWeak; more = hasMore; cells = new RectangleF[items.Length];
-            float x = 4, height = fontSize * 1.9f;
+            float x = 4, y = 4, widest = 0, height = fontSize * 1.9f;
             using (Bitmap b = new Bitmap(1, 1)) using (Graphics g = Graphics.FromImage(b))
                 for (int i = 0; i < items.Length; i++)
                 {
                     float w = Theme.MeasureWidth(g, items[i], fontSize) + Theme.MeasureWidth(g, ShortcutOf(i), fontSize * 0.7f) + fontSize * 1.1f;
-                    cells[i] = new RectangleF(x, 4, w, height); x += w + 4;
+                    cells[i] = new RectangleF(x, y, w, height);
+                    if (vertical) { y += height + 4; widest = Math.Max(widest, w); } else x += w + 4;
                 }
+            if (vertical) for (int i = 0; i < cells.Length; i++) cells[i].Width = widest;
             Invalidate();
-            return new Size((int)Math.Ceiling(x), (int)Math.Ceiling(height + 8));
+            return vertical ? new Size((int)Math.Ceiling(widest + 8), (int)Math.Ceiling(y)) : new Size((int)Math.Ceiling(x), (int)Math.Ceiling(height + 8));
         }
 
         protected override void OnPaint(PaintEventArgs e)
